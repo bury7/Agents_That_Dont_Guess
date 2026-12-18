@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "dlt-workspace-mcp": {
+      "command": ".venv/bin/dlthub",
+      "args": [
+        "ai",
+        "mcp",
+        "--stdio"
+      ]
+    }
+  }
+}

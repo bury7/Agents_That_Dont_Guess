@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# added by dlthub init
+secrets.toml
+*.secrets.toml
+.dlt/profile-name
+.dlt/state
+.dlt/data
+*.duckdb
+*.wal
