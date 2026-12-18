@@ -67,7 +67,12 @@ The course has six modules. I loaded an API into Snowflake with dlt, incremental
 
   ![Without the semantic view: 0 first-time contributors. With it: 114 hours](screenshots/2-before-after.png)
 
-  The same two answers in the app: [screenshots/2b-before-after-app.png](screenshots/2b-before-after-app.png).
+  <details>
+  <summary>The same two answers in the data chat app</summary>
+
+  ![The data chat app: without the semantic view on the left, with it on the right](screenshots/2b-before-after-app.png)
+
+  </details>
 
   The course also shows a chat that exists, such as Snowflake Intelligence, on the same semantic view. I [loaded the ontology into Snowflake as tables](community_response_ontology.py) and set up a Snowflake Cortex Agent on the view with instructions to read them. The Snowflake trial account does not allow Cortex AI functions, so the agent could not answer.
 
