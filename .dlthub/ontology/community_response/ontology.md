@@ -26,10 +26,8 @@ least 10 distinct pull requests of other authors in the data, OR merged or close
 (`closed_by__id` of the pull request is the person, its `user__id` someone else; closing another author's pull request
 needs triage or write access, same as merging; issue closers do not count). Community: every other person that is
 not a bot.
-Bots: `user__type = 'Bot'`. On 2026-12-18 the rule gives 15 maintainers: rudolfix, zilto, sh-rp, burnash, Travior
-(association and reviews), anuunchin, VioletM, AstrakhantsevaAA, ShreyasGS, lis365b, djudjuu, tetelio (reviews only),
-willi-mueller, dat-a-man, donotpush (association only). The closer rule adds ivasio, schrodervictor, alkaline-0,
-jorritsandbrink and elviskahoro: 20 maintainers.
+Bots: `user__type = 'Bot'`. On 2026-12-18 the rule gives 15 maintainers: 5 by association and reviews, 7 by
+reviews only, 3 by association only. The closer rule adds 5 more: 20 maintainers.
 
 **New contributor**: a community person, dated by `first_pull_request_at`.
 

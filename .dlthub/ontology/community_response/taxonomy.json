@@ -59,7 +59,7 @@
       "user__id is the key, user__login can be renamed on GitHub",
       "Bot = user__type 'Bot'",
       "Maintainer = a Person with author_association in (OWNER, MEMBER, COLLABORATOR) on any row, OR reviewed at least 10 distinct pull requests of other authors in the data, OR merged or closed a pull request of another author (closed_by__id of the pull request is the person and user__id is someone else; issue closers do not count); bots excluded",
-      "The closer rule exists because closing or merging the pull request of someone else needs triage or write access, same as merging; on 2026-12-18 it adds ivasio, schrodervictor, alkaline-0, jorritsandbrink and elviskahoro: 20 maintainers",
+      "The closer rule exists because closing or merging the pull request of someone else needs triage or write access, same as merging; on 2026-12-18 it adds 5 maintainers: 20 in all",
       "Community = every other Person that is not a bot",
       "The review rule exists because dlt-hub members with private org membership show as CONTRIBUTOR: /orgs/dlt-hub/public_members lists 1 member (Travior); on 2026-12-18 the rule gives 15 maintainers (5 by both, 7 by reviews only, 3 by association only)",
       "The pipeline merges and never deletes rows, so reviews do not fall out of the data: the maintainer set can only grow as data grows",

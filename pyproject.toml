@@ -1,7 +1,7 @@
 [project]
 name = "Agents_That_Dont_Guess"
 version = "0.0.1"
-description = "A dlthub workspace"
+description = "dltHub course project: a data chat and a weekly agent that answer from a Snowflake semantic view, on GitHub data of dlt-hub/dlt"
 requires-python = ">=3.10, <3.15"
 dependencies = [
     "dlt[hub,snowflake]==1.33.0",
