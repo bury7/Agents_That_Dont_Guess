@@ -234,3 +234,31 @@ toolkits:
         sha3_256: 84e13b098c71de323fd498764a3616509aa9b3dc9ad751984827a854194a42d6
       .claude/rules/data-exploration-workflow.md:
         sha3_256: e1c0699c580028f88d2b327bff3d8a8207b2b6145bf41ca05801d53b2a271a88
+  filesystem-pipeline:
+    version: 0.2.0
+    description: Load CSV, Parquet, JSONL or custom files from local disk, S3, GCS,
+      Azure or SFTP into a destination with dlt.
+    tags:
+    - dlthub
+    - filesystem
+    - s3
+    - gcs
+    - azure
+    - sftp
+    - csv
+    - parquet
+    - jsonl
+    dependencies:
+    - init
+    workflow_entry_skill: create-filesystem-pipeline
+    installed_at: '2026-12-18T21:40:26.071091+00:00'
+    agent: claude
+    files:
+      .claude/skills/add-incremental-loading/SKILL.md:
+        sha3_256: e61feb9ad4959e808aa3d6028bcca36d45e6c047e870cb602cbc749a97c1e00c
+      .claude/skills/create-filesystem-pipeline/SKILL.md:
+        sha3_256: feaed1249cffba864f8c0ef86954955c343d7365abd42e8cb49f37f787b30c65
+      .claude/skills/optimize-filesystem-performance/SKILL.md:
+        sha3_256: 72d2c5cdd18e56fe8367dd0e2815fb7eb4b5846db5049940e40e75ba2dd4257c
+      .claude/rules/filesystem-pipeline-workflow.md:
+        sha3_256: 9cf02b55942f6ed5ba7a8e983688d78e947de9b22d19957e5727b0164291ef56

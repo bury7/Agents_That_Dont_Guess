@@ -40,15 +40,19 @@ def cdm_schema() -> dict[str, dict[str, str]]:
     return {t.name: {c.name: str(c.type) for c in t.columns} for t in dbml.tables}
 
 
-@lru_cache
-def ontology_sections() -> dict[str, list[dict[str, str]]]:
-    """ontology.ison: a section name line, a tab-separated header, rows, a blank line."""
+def parse_ison(text: str) -> dict[str, list[dict[str, str]]]:
+    """.ison: a section name line, a tab-separated header, rows, a blank line."""
     sections: dict[str, list[dict[str, str]]] = {}
-    for block in (ONTOLOGY_DIR / "ontology.ison").read_text().strip().split("\n\n"):
+    for block in text.strip().split("\n\n"):
         name, header, *rows = block.strip().split("\n")
         cols = header.split("\t")
         sections[name] = [dict(zip(cols, r.split("\t"))) for r in rows]
     return sections
+
+
+@lru_cache
+def ontology_sections() -> dict[str, list[dict[str, str]]]:
+    return parse_ison((ONTOLOGY_DIR / "ontology.ison").read_text())
 
 
 def entities() -> set[str]:
