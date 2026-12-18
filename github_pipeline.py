@@ -4,6 +4,8 @@ import time
 from typing import Any, Dict, Optional
 
 import dlt
+from dlt.hub import run
+from dlt.hub.run import trigger
 from dlt.sources.rest_api import RESTAPIConfig, rest_api_resources
 
 DROP_KEYS = {"body", "reactions"}
@@ -155,6 +157,7 @@ def github_source(
     return [issues, issue_comments, *rest_api_resources(reviews)]
 
 
+@run.pipeline("github_pipeline", name="ingest", trigger=trigger.schedule("0 */6 * * *"))
 def load_github() -> None:
     pipeline = dlt.pipeline(
         pipeline_name="github_pipeline",

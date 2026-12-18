@@ -18,3 +18,10 @@ dependencies = [
     "altair>=5.0",
     "pydantic-ai-slim[anthropic]>=2.54.0",
 ]
+
+[dependency-groups]
+agent-loop-pydantic-ai = [
+    "pydantic-ai-slim[anthropic,google,mcp,openai,spec]>=2.54.0",
+    # floor: the loop older than 2.82 breaks on anthropic 2.23 (TypeError: Cannot instantiate typing.Union); 2.82 needs Python 3.11
+    "pydantic-ai-slim>=2.82.0 ; python_full_version >= '3.11'",
+]

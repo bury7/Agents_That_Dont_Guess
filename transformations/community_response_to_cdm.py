@@ -5,6 +5,9 @@ Key contract: every surrogate key is text, md5('<entity>:' || natural key); sent
 """
 
 import dlt
+from dlt.hub import run
+
+from github_pipeline import load_github as ingest
 
 SRC = "github_raw"
 MAINTAINER_MIN_PRS_REVIEWED = 10
@@ -373,6 +376,7 @@ def fact_conversation_activity(dataset: dlt.Dataset):
     )
 
 
+@run.pipeline("community_response_cdm", name="build_cdm", trigger=ingest.success)
 def run_community_response() -> None:
     # the source pipeline, created again: same name, destination and dataset; no local state needed
     source_pipeline = dlt.pipeline("github_pipeline", destination="snowflake", dataset_name="github_raw")

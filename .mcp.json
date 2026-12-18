@@ -5,7 +5,8 @@
       "args": [
         "ai",
         "mcp",
-        "--stdio"
+        "--stdio",
+        "--features=dlthub.jobs,dlthub.logs,dlthub.config,dlthub.telemetry,dlthub.restore_pipeline"
       ]
     }
   }
