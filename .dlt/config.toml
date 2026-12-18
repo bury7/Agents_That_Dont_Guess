@@ -12,3 +12,6 @@ add_dlt_load_id = true
 [workspace.settings]
 name = "Agents_That_Dont_Guess"
 
+
+[agent]
+model = "anthropic:claude-haiku-5-5"  # data chat (data_chat.py); the key is agent.api_key in secrets

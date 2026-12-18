@@ -230,3 +230,6 @@ secrets.toml
 .dlt/data
 *.duckdb
 *.wal
+
+# data chat runtime log
+answers_log.jsonl
