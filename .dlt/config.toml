@@ -4,7 +4,6 @@
 log_level="WARNING"  # the system log level of dlt
 # use the dlthub_telemetry setting to enable/disable anonymous usage data reporting, see https://dlthub.com/docs/reference/telemetry
 dlthub_telemetry = true
-organization_id = "dd9d6d68-65ab-4a56-b644-85a41caa617b"
 
 [normalize.parquet_normalizer]
 # emit _dlt_load_id for arrow/parquet data
@@ -14,8 +13,5 @@ add_dlt_load_id = true
 name = "Agents_That_Dont_Guess"
 
 
-[workspace.environment.prod]
-workspace_id = "81fa7d93-0539-4f74-9cd8-4755c04f6872"
-name = "My Workspace"
 [agent]
 model = "anthropic:claude-haiku-5-5"  # data chat (data_chat.py); the key is agent.api_key in secrets

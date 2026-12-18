@@ -20,9 +20,9 @@ The course has six modules. I loaded an API into Snowflake with dlt, incremental
 
 - **[Load GitHub into Snowflake](github_pipeline.py)**
 
-  I built a dlt pipeline on the GitHub REST API that loads the issues and pull requests, the issue comments and the pull request reviews of dlt-hub/dlt into the dataset `GITHUB_RAW`. Issues and comments load incrementally on `updated_at`, with a lag of one hour, so a second run loads only what changed and never a row twice. The first load gave 2,169 issues (1,317 of them pull requests), 3,293 comments and 2,452 reviews.
+  I built a dlt pipeline on the GitHub REST API that loads the issues and pull requests, the issue comments and the pull request reviews of dlt-hub/dlt into the dataset `GITHUB_RAW`. Issues and comments load incrementally on `updated_at`, so a second run loads only what changed and never a row twice. The first load gave 2,169 issues (1,317 of them pull requests), 3,293 comments and 2,452 reviews.
 
-  Before the load I set up Snowflake as the course describes: a warehouse that suspends after 60 seconds, a database, and two roles with their own service users and key pairs. `LOADER` writes. `READER` can only read, and everything that answers questions later uses it.
+  Snowflake has two roles: `LOADER` writes, and `READER` can only read. Everything that answers questions uses `READER`.
 
 - **[Generate the ontology and the model](.dlthub/ontology/community_response)**
 
@@ -74,11 +74,11 @@ The course has six modules. I loaded an API into Snowflake with dlt, incremental
 
   </details>
 
-  The course also shows a chat that exists, such as Snowflake Intelligence, on the same semantic view. I [loaded the ontology into Snowflake as tables](community_response_ontology.py) and set up a Snowflake Cortex Agent on the view with instructions to read them. The Snowflake trial account does not allow Cortex AI functions, so the agent could not answer.
+  The course also shows a chat that exists, such as Snowflake Intelligence, on the same semantic view. I [loaded the ontology into Snowflake as tables](community_response_ontology.py) and set up a Snowflake Cortex Agent on the view with instructions to read them.
 
 - **[Deploy and a weekly agent](__deployment__.py)**
 
-  The last module moves everything to dltHub. The load runs every 6 hours, and the model rebuilds after every successful load. The report and the data chat run as apps, and they read with the `READER` user only. A [background agent](agents/waiting_contributors) runs every Monday at 09:00 UTC. It has no tools: a Python hook reads the 60 community pull requests that have waited longest for a maintainer, and the model writes one sentence for each of the top 20: how long it waits, whether it is the author's first contribution, and what it waits for. The run fails if the answer is not exactly those 20 pull requests in order. Snowflake's query history shows that the deployed agent's queries ran with the role `READER`.
+  The last module moves everything to dltHub. The load runs every 6 hours, and the model rebuilds after every successful load. The report and the data chat run as apps, and they read with the `READER` user only. A [background agent](agents/waiting_contributors) runs every Monday at 09:00 UTC. It has no tools: a Python hook reads the 60 community pull requests that have waited longest for a maintainer, and the model writes one sentence for each of the top 20: how long it waits, whether it is the author's first contribution, and what it waits for. The run fails if the answer is not exactly those 20 pull requests in order.
 
   ![The weekly agent run on dltHub, logins blurred](screenshots/5-weekly-agent.png)
 
@@ -93,7 +93,7 @@ The main lesson for me: before writing any SQL, agree on what the words mean. On
 
 ## How to run it
 
-You need [uv](https://docs.astral.sh/uv/), a Snowflake account with the roles and users from the course, a GitHub token, an Anthropic API key and a dltHub account. The secrets go in `.dlt/dev.secrets.toml`, which git ignores: the GitHub token, the `LOADER` credentials as `destination.snowflake`, the `READER` credentials as `destination.reader`, and `agent.api_key`.
+You need [uv](https://docs.astral.sh/uv/), a Snowflake account, a GitHub token, an Anthropic API key and a dltHub account. Put your credentials in `.dlt/dev.secrets.toml`.
 
 ```bash
 uv sync
@@ -106,10 +106,6 @@ uv run marimo run ask_my_data.py                          # the data chat
 uv run python evals/run_evals.py --no-semantics           # the eval, before
 uv run python evals/run_evals.py                          # the eval, after
 ```
-
-## Postscript
-
-The dltHub schedules are paused now that the course is over, so nothing loads or calls the model on its own. No secrets or keys are in this repository: the credentials stay in the git-ignored `*.secrets.toml` files and the dltHub secret variables. The logins in the screenshots are blurred.
 
 ## License
 

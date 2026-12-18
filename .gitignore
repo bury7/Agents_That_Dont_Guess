@@ -233,3 +233,4 @@ secrets.toml
 
 # data chat runtime log
 answers_log.jsonl
+.dlthub/ontology/*/destination-context.md
