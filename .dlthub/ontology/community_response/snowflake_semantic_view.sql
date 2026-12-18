@@ -64,8 +64,13 @@ CREATE OR REPLACE SEMANTIC VIEW AGENTS_COURSE.COMMUNITY_RESPONSE.COMMUNITY_RESPO
       COMMENT = 'Hours to first response on the first pull request of a community person. NULL unless measurable and answered.',
     pull_request_tracking.first_time_unanswered_flag AS CASE WHEN pull_request_tracking.created_at = people.first_pull_request_at
         AND people.role = 'community' AND pull_request_tracking.is_response_measurable
-        AND pull_request_tracking.first_response_at IS NULL THEN 1 ELSE 0 END
-      COMMENT = '1 for a measurable first pull request of a community person without a maintainer response yet.',
+        AND pull_request_tracking.first_response_at IS NULL AND NOT pull_request_tracking.is_withdrawn THEN 1 ELSE 0 END
+      COMMENT = '1 for a measurable first pull request of a community person without a maintainer response yet; withdrawn pull requests do not count.',
+    pull_request_tracking.first_time_withdrawn_flag AS CASE WHEN pull_request_tracking.created_at = people.first_pull_request_at
+        AND people.role = 'community' AND pull_request_tracking.is_response_measurable
+        AND pull_request_tracking.is_withdrawn THEN 1 ELSE 0 END
+      COMMENT = '1 for a measurable first pull request of a community person that its author closed before any maintainer response.',
+    pull_request_tracking.withdrawn_flag AS CASE WHEN pull_request_tracking.is_withdrawn THEN 1 ELSE 0 END,
     pull_request_tracking.merged_flag AS CASE WHEN pull_request_tracking.is_merged THEN 1 ELSE 0 END,
     pull_request_tracking.non_bot_merged_flag AS CASE WHEN pull_request_tracking.is_merged AND people.role IN ('community', 'maintainer') THEN 1 ELSE 0 END,
     pull_request_tracking.community_merged_flag AS CASE WHEN pull_request_tracking.is_merged AND people.role = 'community' THEN 1 ELSE 0 END,
@@ -127,6 +132,9 @@ CREATE OR REPLACE SEMANTIC VIEW AGENTS_COURSE.COMMUNITY_RESPONSE.COMMUNITY_RESPO
     pull_request_tracking.pr_is_open AS pull_request_tracking.is_open,
     pull_request_tracking.is_draft AS pull_request_tracking.is_draft COMMENT = 'Draft now.',
     pull_request_tracking.is_merged AS pull_request_tracking.is_merged,
+    pull_request_tracking.is_withdrawn AS pull_request_tracking.is_withdrawn
+      WITH SYNONYMS ('withdrawn', 'closed by author', 'abandoned by author')
+      COMMENT = 'Closed without merge by its own author before any maintainer response.',
     pull_request_tracking.pr_is_response_measurable AS pull_request_tracking.is_response_measurable
       COMMENT = 'Created on or after 2025-07-01 and not a draft now; only these pull requests count for first response.',
     pull_request_tracking.is_waiting_for_maintainer AS pull_request_tracking.is_waiting_for_maintainer
@@ -173,7 +181,10 @@ CREATE OR REPLACE SEMANTIC VIEW AGENTS_COURSE.COMMUNITY_RESPONSE.COMMUNITY_RESPO
       COMMENT = 'Average instead of median; not the default.',
     pull_request_tracking.first_time_prs_answered AS COUNT(pull_request_tracking.first_time_wait_hours),
     pull_request_tracking.first_time_prs_unanswered AS SUM(pull_request_tracking.first_time_unanswered_flag)
-      COMMENT = 'Measurable first pull requests of community persons that still have no maintainer response.',
+      COMMENT = 'Measurable first pull requests of community persons that still have no maintainer response, without withdrawn ones.',
+    pull_request_tracking.first_time_prs_withdrawn AS SUM(pull_request_tracking.first_time_withdrawn_flag)
+      COMMENT = 'Measurable first pull requests of community persons that their authors closed before any maintainer response.',
+    pull_request_tracking.withdrawn_prs AS SUM(pull_request_tracking.withdrawn_flag),
     pull_request_tracking.waiting_pr_count AS SUM(pull_request_tracking.waiting_flag)
       WITH SYNONYMS ('PRs waiting for a maintainer')
       COMMENT = 'Community pull requests waiting for a maintainer now.',
@@ -199,9 +210,11 @@ CREATE OR REPLACE SEMANTIC VIEW AGENTS_COURSE.COMMUNITY_RESPONSE.COMMUNITY_RESPO
   )
   COMMENT = 'How the dlt-hub/dlt maintainers respond to community contributors: first response, waiting pull requests, new contributors, merged share and the open backlog. Data: issues and comments updated since 2025-07-01, all reviews of the loaded pull requests.'
   AI_SQL_GENERATION 'Times are UTC. "This month" means the current calendar month to date.
-Roles (people.role): maintainer = author_association OWNER, MEMBER or COLLABORATOR on any row, or reviewed at least 10 distinct pull requests of other authors in the data; bot = user_type Bot; community = every other person. author_association is the role at load time, not at the time of the event. Rows with role unknown or not_applicable are placeholders: leave them out of counts of people. first_responders.responder_login NOT_APPLICABLE means no maintainer responded yet.
+Roles (people.role): maintainer = author_association OWNER, MEMBER or COLLABORATOR on any row, or reviewed at least 10 distinct pull requests of other authors in the data, or merged or closed a pull request of another author; bot = user_type Bot; community = every other person. author_association is the role at load time, not at the time of the event. Rows with role unknown or not_applicable are placeholders: leave them out of counts of people. first_responders.responder_login NOT_APPLICABLE means no maintainer responded yet.
 First response = the earliest comment or review by a maintainer who is not the author. Use only measurable items (pr_is_response_measurable, issue_is_response_measurable): created on or after 2025-07-01 and, for pull requests, not a draft now; the hours columns are already NULL otherwise. Report the median by default and say how many items have no response yet. A pull request opened as a draft looks like it waited longer, because the time it became ready for review is not loaded.
-First-time contributors = community persons on their first pull request in the data (is_first_pull_request); use median_first_time_wait_hours and first_time_prs_unanswered.
+First-time contributors = community persons on their first pull request in the data (is_first_pull_request); use median_first_time_wait_hours and first_time_prs_unanswered, and name first_time_prs_withdrawn separately.
+Withdrawn pull request (is_withdrawn) = closed without merge by its own author before any maintainer response: it is not unanswered.
+A merge or a close by a maintainer without a comment or review is not counted as a first response: for merged or closed pull requests without a response, say that the first response may be missing rather than absent.
 New contributors = community persons dated by first_pull_request_at. History starts 2025-07-01: new contributors per month are reliable only from 2025-10 on; say so when a month before 2025-10 is asked for, because earlier months overcount.
 Waiting for a maintainer = is_waiting_for_maintainer; compute hours from waiting_since at query time (hours_waiting). Commits are not loaded: an author who pushes fixes without commenting looks like they are not waiting.
 Community share of merged pull requests = community_merged_share: bots are left out of the numerator and the denominator. Split by merged_month when a period is asked for.

@@ -112,7 +112,7 @@ Table "issues" [note: 'concept: Issue (pull_request__url IS NULL), PullRequest (
     "comments" bigint
     "timeline_url" text
     "closed_by__login" text
-    "closed_by__id" bigint
+    "closed_by__id" bigint [note: 'closer: maintainer rule (pull requests of another author) and is_withdrawn']
     "closed_by__node_id" text
     "closed_by__gravatar_id" text
     "closed_by__url" text

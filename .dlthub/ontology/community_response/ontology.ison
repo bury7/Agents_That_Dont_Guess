@@ -1,6 +1,6 @@
 nodes.Entity
 id	label	inferred	assumption
-Person	Person	false	No users table: derived from user__* of issues, issue_comments, pull_request_reviews, stitched by user__id. Include every person. login and type agree across tables (0 conflicts on 2026-12-18); if they ever differ, the row with the latest event time wins. Bots: type = Bot. Maintainer: author_association in (OWNER, MEMBER, COLLABORATOR) on any row OR reviewed >= 10 distinct pull requests of other authors in the data; community: every other non-bot person.
+Person	Person	false	No users table: derived from user__* of issues, issue_comments, pull_request_reviews, stitched by user__id. Include every person. login and type agree across tables (0 conflicts on 2026-12-18); if they ever differ, the row with the latest event time wins. Bots: type = Bot. Maintainer: author_association in (OWNER, MEMBER, COLLABORATOR) on any row OR reviewed >= 10 distinct pull requests of other authors in the data OR merged or closed a pull request of another author (issue closers do not count); community: every other non-bot person.
 Issue	Issue	false	issues rows with pull_request__url IS NULL. Natural key: number.
 PullRequest	PullRequest	false	issues rows with pull_request__url IS NOT NULL. Natural key: number (shared number space with Issue).
 Comment	Comment	false	issue_comments: comments on the conversation of an issue or a pull request. Natural key: id.
@@ -11,7 +11,7 @@ entity	name	type	master_source	also_in	note
 :Entity:Person	id	bigint	issues.user__id	issue_comments.user__id,pull_request_reviews.user__id	natural_key
 :Entity:Person	login	text	issues.user__login	issue_comments.user__login,pull_request_reviews.user__login	latest row wins
 :Entity:Person	type	text	issues.user__type	issue_comments.user__type,pull_request_reviews.user__type	User or Bot
-:Entity:Person	role	text	derived	issues,issue_comments,pull_request_reviews	maintainer | community | bot, by the maintainer rule from author_association and reviews
+:Entity:Person	role	text	derived	issues,issue_comments,pull_request_reviews	maintainer | community | bot, by the maintainer rule from author_association, reviews and closers of pull requests
 :Entity:Person	first_pull_request_at	timestamp	derived	issues	MIN(created_at) of the person's pull requests in the data; dates a new contributor
 :Entity:Issue	number	bigint	issues		natural_key
 :Entity:Issue	id	bigint	issues		GitHub id
@@ -43,6 +43,8 @@ entity	name	type	master_source	also_in	note
 :Entity:PullRequest	created_at	timestamp	issues		
 :Entity:PullRequest	updated_at	timestamp	issues		incremental cursor
 :Entity:PullRequest	closed_at	timestamp	issues		
+:Entity:PullRequest	closer_id	bigint	issues.closed_by__id		FK Person; used by the maintainer rule and by is_withdrawn
+:Entity:PullRequest	is_withdrawn	bool	derived	issues	closed without merge by its author before any maintainer response
 :Entity:Comment	id	bigint	issue_comments		natural_key
 :Entity:Comment	issue_number	bigint	issue_comments		FK Issue or PullRequest number; parsed from issue_url
 :Entity:Comment	author_association	text	issue_comments		role of the author at load time
@@ -81,7 +83,7 @@ from	to	via	inferred
 
 nodes.Metric
 id	question	entity	definition	default
-first_time_contributor_wait	How long do first-time contributors wait for a first response?	:Entity:PullRequest	Hours from created_at to first_response_at on the first pull request of each community person (the PR that dates them as a new contributor); only measurable PRs (created on or after 2025-07-01, not a draft now) that got a response; report the count still without a response next to it	median; average also defined
+first_time_contributor_wait	How long do first-time contributors wait for a first response?	:Entity:PullRequest	Hours from created_at to first_response_at on the first pull request of each community person (the PR that dates them as a new contributor); only measurable PRs (created on or after 2025-07-01, not a draft now) that got a response; report the count still without a response next to it, without withdrawn PRs (closed without merge by their author before any maintainer response)	median; average also defined
 waiting_community_prs	Which community pull requests are waiting for a maintainer?	:Entity:PullRequest	Open, not a draft, community author, no maintainer comment or review after COALESCE(author_last_activity_at, created_at); hours waiting = now - waiting_since, computed at query time	list ordered by waiting_since
 new_contributors_this_month	How many new contributors did we get this month?	:Entity:Person	Community persons whose first pull request in the data was created in the current calendar month, month to date, UTC	month to date
 community_share_of_merged_prs	What share of merged pull requests comes from the community?	:Entity:PullRequest	Merged pull requests by community authors / merged pull requests by non-bot authors (community + maintainers); can be split by the month of merged_at	all data, bots excluded from both parts
@@ -93,3 +95,4 @@ Person	how many new contributors arrive	History starts 2025-07-01: new contribut
 Comment	how long community contributors wait for a first response from the maintainers	Comments are loaded from updated_at 2025-07-01 on: 221 issues and pull requests created before 2025-07-01 can miss their earlier comments, so their first response is unreliable; measure first response for items created on or after 2025-07-01. Source: earlier history.
 PullRequest	which community pull requests are waiting for a maintainer now	The time a draft pull request became ready for review is not loaded: the wait counts from created_at, and a pull request opened as a draft also looks like it waited longer for its first response. Pull requests that are drafts now are excluded from the first-response and waiting metrics. Source: timeline events (/issues/{number}/timeline), a new endpoint.
 PullRequest	which community pull requests are waiting for a maintainer now	Commits are not loaded: an author who pushes fixes without commenting looks like they are not waiting. Source: commits or timeline events of the pull request, a new endpoint.
+PullRequest	how long community contributors wait for a first response from the maintainers	A merge or a close by a maintainer without a comment or review is not counted as a response, so the first response looks later or missing; merged_by is not loaded (/pulls/{number}). Closers are used only to classify maintainers and withdrawn pull requests. On 2026-12-18 (rule with 15 maintainers), of 71 measurable first pull requests of community persons without a response, 21 were withdrawn by their authors and 7 were merged or closed by someone else.

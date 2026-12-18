@@ -22,10 +22,14 @@ stitched from the `user__*` columns of all three tables by `user__id`. Everyone 
 | first_pull_request_at | timestamp | derived from issues | earliest `created_at` of the person's pull requests in the data |
 
 **Maintainer rule**: not a bot, and `author_association` in (OWNER, MEMBER, COLLABORATOR) on any row, OR reviewed at
-least 10 distinct pull requests of other authors in the data. Community: every other person that is not a bot.
+least 10 distinct pull requests of other authors in the data, OR merged or closed a pull request of another author
+(`closed_by__id` of the pull request is the person, its `user__id` someone else; closing another author's pull request
+needs triage or write access, same as merging; issue closers do not count). Community: every other person that is
+not a bot.
 Bots: `user__type = 'Bot'`. On 2026-12-18 the rule gives 15 maintainers: rudolfix, zilto, sh-rp, burnash, Travior
 (association and reviews), anuunchin, VioletM, AstrakhantsevaAA, ShreyasGS, lis365b, djudjuu, tetelio (reviews only),
-willi-mueller, dat-a-man, donotpush (association only).
+willi-mueller, dat-a-man, donotpush (association only). The closer rule adds ivasio, schrodervictor, alkaline-0,
+jorritsandbrink and elviskahoro: 20 maintainers.
 
 **New contributor**: a community person, dated by `first_pull_request_at`.
 
@@ -70,6 +74,8 @@ A row of `issues` with `pull_request__url IS NOT NULL`. Same number space as Iss
 | state | text | issues | open, closed |
 | draft | bool | issues | |
 | merged_at | timestamp | issues.pull_request__merged_at | merged = not null |
+| closer_id | bigint | issues.closed_by__id | FK Person; used by the maintainer rule and `is_withdrawn` |
+| is_withdrawn | bool | derived | closed without merge by its author before any maintainer response |
 | labels | json | issues | |
 | assignees | json | issues | |
 | comment_count | bigint | issues.comments | |
@@ -128,7 +134,7 @@ Decided on 2026-12-18 for the semantic view.
 
 | metric | question | definition | default |
 |---|---|---|---|
-| first_time_contributor_wait | How long do first-time contributors wait for a first response? | Hours from created_at to first_response_at on the first pull request of each community person (the PR that dates them as a new contributor); only measurable PRs (created on or after 2025-07-01, not a draft now) that got a response; report the count still without a response next to it | median; average also defined |
+| first_time_contributor_wait | How long do first-time contributors wait for a first response? | Hours from created_at to first_response_at on the first pull request of each community person (the PR that dates them as a new contributor); only measurable PRs (created on or after 2025-07-01, not a draft now) that got a response; report the count still without a response next to it, without withdrawn PRs | median; average also defined |
 | waiting_community_prs | Which community pull requests are waiting for a maintainer? | Open, not a draft, community author, no maintainer comment or review after COALESCE(author_last_activity_at, created_at); hours waiting = now - waiting_since, computed at query time | list ordered by waiting_since |
 | new_contributors_this_month | How many new contributors did we get this month? | Community persons whose first pull request in the data was created in the current calendar month, month to date, UTC | month to date |
 | community_share_of_merged_prs | What share of merged pull requests comes from the community? | Merged pull requests by community authors / merged pull requests by non-bot authors (community + maintainers); can be split by the month of merged_at | all data, bots excluded from both parts |
@@ -147,10 +153,17 @@ Decided on 2026-12-18 for the semantic view.
    first-response and the waiting metrics. It needs the timeline endpoint (`/issues/{number}/timeline`), a new endpoint.
 4. **Waiting for a maintainer** (use case 2): commits are not loaded, so an author who pushes fixes without commenting
    looks like they are not waiting. It needs the commits or the timeline events of a pull request, a new endpoint.
+5. **First response** (use case 1): a merge or a close by a maintainer without a comment or review is not counted as a
+   response, so the first response looks later or missing. `merged_by` is not loaded (`/pulls/{number}`); closers are
+   used only to classify maintainers and withdrawn pull requests. On 2026-12-18 (rule with 15 maintainers), of 71
+   measurable first pull requests of community persons without a response, 21 were withdrawn by their authors and 7
+   were merged or closed by someone else.
 
 ## Assumptions and exclusions
 
 - First response = the earliest comment or review by a maintainer on an issue or pull request, not by its author.
+- Withdrawn pull request = closed without merge by its own author before any maintainer response: not counted as
+  unanswered.
 - `author_association` is the role at load time, not at the time of the event; `FIRST_TIME_CONTRIBUTOR` does not appear
   in this data.
 - The pipeline merges and never deletes rows: the maintainer set can only grow as data grows.

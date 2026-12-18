@@ -9,18 +9,57 @@
       "how many new contributors arrive",
       "what share of merged work comes from the community"
     ],
-    "references": ["user", "author", "contributor", "maintainer", "commenter", "reviewer", "bot"],
+    "references": [
+      "user",
+      "author",
+      "contributor",
+      "maintainer",
+      "commenter",
+      "reviewer",
+      "bot"
+    ],
     "tables": [
-      {"table": "issues", "source_pipeline": "github_pipeline", "role": "secondary", "columns": ["user__id", "user__login", "user__type", "author_association"]},
-      {"table": "issue_comments", "source_pipeline": "github_pipeline", "role": "secondary", "columns": ["user__id", "user__login", "user__type", "author_association"]},
-      {"table": "pull_request_reviews", "source_pipeline": "github_pipeline", "role": "secondary", "columns": ["user__id", "user__login", "user__type", "author_association"]}
+      {
+        "table": "issues",
+        "source_pipeline": "github_pipeline",
+        "role": "secondary",
+        "columns": [
+          "user__id",
+          "user__login",
+          "user__type",
+          "author_association"
+        ]
+      },
+      {
+        "table": "issue_comments",
+        "source_pipeline": "github_pipeline",
+        "role": "secondary",
+        "columns": [
+          "user__id",
+          "user__login",
+          "user__type",
+          "author_association"
+        ]
+      },
+      {
+        "table": "pull_request_reviews",
+        "source_pipeline": "github_pipeline",
+        "role": "secondary",
+        "columns": [
+          "user__id",
+          "user__login",
+          "user__type",
+          "author_association"
+        ]
+      }
     ],
     "natural_key": "user__id",
     "assumptions": [
       "No users table: a Person is derived from the user__* columns of the three tables",
       "user__id is the key, user__login can be renamed on GitHub",
       "Bot = user__type 'Bot'",
-      "Maintainer = a Person with author_association in (OWNER, MEMBER, COLLABORATOR) on any row, OR who reviewed at least 10 distinct pull requests of other authors in the data; bots excluded",
+      "Maintainer = a Person with author_association in (OWNER, MEMBER, COLLABORATOR) on any row, OR reviewed at least 10 distinct pull requests of other authors in the data, OR merged or closed a pull request of another author (closed_by__id of the pull request is the person and user__id is someone else; issue closers do not count); bots excluded",
+      "The closer rule exists because closing or merging the pull request of someone else needs triage or write access, same as merging; on 2026-12-18 it adds ivasio, schrodervictor, alkaline-0, jorritsandbrink and elviskahoro: 20 maintainers",
       "Community = every other Person that is not a bot",
       "The review rule exists because dlt-hub members with private org membership show as CONTRIBUTOR: /orgs/dlt-hub/public_members lists 1 member (Travior); on 2026-12-18 the rule gives 15 maintainers (5 by both, 7 by reviews only, 3 by association only)",
       "The pipeline merges and never deletes rows, so reviews do not fall out of the data: the maintainer set can only grow as data grows",
@@ -37,9 +76,19 @@
     "use_cases": [
       "how long community contributors wait for a first response from the maintainers"
     ],
-    "references": ["issue", "ticket", "bug report", "feature request"],
+    "references": [
+      "issue",
+      "ticket",
+      "bug report",
+      "feature request"
+    ],
     "tables": [
-      {"table": "issues", "source_pipeline": "github_pipeline", "role": "primary", "filter": "pull_request__url IS NULL"}
+      {
+        "table": "issues",
+        "source_pipeline": "github_pipeline",
+        "role": "primary",
+        "filter": "pull_request__url IS NULL"
+      }
     ],
     "natural_key": "number",
     "assumptions": [
@@ -54,14 +103,25 @@
       "which community pull requests are waiting for a maintainer now",
       "what share of merged work comes from the community"
     ],
-    "references": ["pull request", "PR", "contribution", "merged work"],
+    "references": [
+      "pull request",
+      "PR",
+      "contribution",
+      "merged work"
+    ],
     "tables": [
-      {"table": "issues", "source_pipeline": "github_pipeline", "role": "primary", "filter": "pull_request__url IS NOT NULL"}
+      {
+        "table": "issues",
+        "source_pipeline": "github_pipeline",
+        "role": "primary",
+        "filter": "pull_request__url IS NOT NULL"
+      }
     ],
     "natural_key": "number",
     "assumptions": [
       "Merged = pull_request__merged_at IS NOT NULL; open = state 'open'; draft from draft",
-      "Merged work is counted in merged pull requests"
+      "Merged work is counted in merged pull requests",
+      "Withdrawn pull request = closed without merge by its own author (closed_by__id = user__id) before any maintainer response; it is not counted as unanswered"
     ]
   },
   "Comment": {
@@ -70,9 +130,18 @@
       "how long community contributors wait for a first response from the maintainers",
       "which community pull requests are waiting for a maintainer now"
     ],
-    "references": ["comment", "issue comment", "reply", "response"],
+    "references": [
+      "comment",
+      "issue comment",
+      "reply",
+      "response"
+    ],
     "tables": [
-      {"table": "issue_comments", "source_pipeline": "github_pipeline", "role": "primary"}
+      {
+        "table": "issue_comments",
+        "source_pipeline": "github_pipeline",
+        "role": "primary"
+      }
     ],
     "natural_key": "id",
     "assumptions": [
@@ -86,9 +155,17 @@
       "how long community contributors wait for a first response from the maintainers",
       "which community pull requests are waiting for a maintainer now"
     ],
-    "references": ["review", "pull request review", "approval"],
+    "references": [
+      "review",
+      "pull request review",
+      "approval"
+    ],
     "tables": [
-      {"table": "pull_request_reviews", "source_pipeline": "github_pipeline", "role": "primary"}
+      {
+        "table": "pull_request_reviews",
+        "source_pipeline": "github_pipeline",
+        "role": "primary"
+      }
     ],
     "natural_key": "id",
     "assumptions": [
@@ -97,10 +174,25 @@
     ]
   },
   "_excluded": [
-    {"table": "issues__performed_via_github_app__events", "reason": "excluded by the user: events of the GitHub App that acted, not a business entity"},
-    {"table": "issue_comments__performed_via_github_app__events", "reason": "excluded by the user: events of the GitHub App that acted, not a business entity"},
-    {"table": "_dlt_loads", "reason": "dlt internal table"},
-    {"table": "_dlt_version", "reason": "dlt internal table"},
-    {"table": "_dlt_pipeline_state", "reason": "dlt internal table"}
+    {
+      "table": "issues__performed_via_github_app__events",
+      "reason": "excluded by the user: events of the GitHub App that acted, not a business entity"
+    },
+    {
+      "table": "issue_comments__performed_via_github_app__events",
+      "reason": "excluded by the user: events of the GitHub App that acted, not a business entity"
+    },
+    {
+      "table": "_dlt_loads",
+      "reason": "dlt internal table"
+    },
+    {
+      "table": "_dlt_version",
+      "reason": "dlt internal table"
+    },
+    {
+      "table": "_dlt_pipeline_state",
+      "reason": "dlt internal table"
+    }
   ]
 }

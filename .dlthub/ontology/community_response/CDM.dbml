@@ -7,7 +7,9 @@ Project community_response {
   database_type: 'Snowflake'
   Note: '''
   Maintainer: author_association in (OWNER, MEMBER, COLLABORATOR) on any row, OR reviewed at least 10 distinct
-  pull requests of other authors in the data; bots (user__type = Bot) excluded. Community: every other non-bot person.
+  pull requests of other authors in the data, OR merged or closed a pull request of another author (closed_by__id);
+  bots (user__type = Bot) excluded.
+  Withdrawn: a pull request closed without merge by its own author before any maintainer response. Community: every other non-bot person.
   First response: the earliest comment or review by a maintainer who is not the author of the item.
   Measurable first response: item created on or after 2025-07-01 and, for pull requests, not a draft now.
   Waiting for a maintainer: open pull request, not a draft, community author, and no maintainer comment or review
@@ -85,6 +87,7 @@ Table fact_pull_request [note: 'table_type:fact; grain:one row per pull request;
   is_open boolean
   is_draft boolean [note: 'draft now; drafts are excluded from first-response and waiting metrics']
   is_merged boolean [note: 'merged_at IS NOT NULL']
+  is_withdrawn boolean [note: 'closed without merge by its author (closed_by__id = user__id) and first_response_at IS NULL']
   is_response_measurable boolean [note: 'created_at >= 2025-07-01 AND NOT is_draft']
   hours_to_first_response float [note: 'NULL unless is_response_measurable and responded; not additive']
   is_waiting_for_maintainer boolean [note: 'open, not a draft, community author, no maintainer activity after COALESCE(author_last_activity_at, created_at)']

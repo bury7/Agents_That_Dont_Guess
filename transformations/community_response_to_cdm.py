@@ -21,7 +21,8 @@ person_rows AS (
     SELECT user__id, user__login, user__type, author_association, submitted_at FROM {SRC}.pull_request_reviews
 )"""
 
-# maintainer = association OWNER/MEMBER/COLLABORATOR on any row OR >= 10 distinct PRs of others reviewed; bots apart
+# maintainer = association OWNER/MEMBER/COLLABORATOR on any row OR >= 10 distinct PRs of others reviewed
+# OR merged/closed a PR of another author (needs triage or write access; issue closers do not count); bots apart
 PERSON_ROLE = f"""
 {PERSON_ROWS},
 reviews_of_others AS (
@@ -31,16 +32,23 @@ reviews_of_others AS (
     WHERE r.user__id <> i.user__id
     GROUP BY r.user__id
 ),
+closers_of_others AS (
+    SELECT DISTINCT closed_by__id AS uid
+    FROM {SRC}.issues
+    WHERE pull_request__url IS NOT NULL AND closed_by__id IS NOT NULL AND closed_by__id <> user__id
+),
 person_role AS (
     SELECT p.uid,
            CASE
                WHEN MAX(p.user_type) = 'Bot' THEN 'bot'
                WHEN MAX(CASE WHEN p.assoc IN ('OWNER', 'MEMBER', 'COLLABORATOR') THEN 1 ELSE 0 END) = 1
-                    OR COALESCE(MAX(r.prs_reviewed), 0) >= {MAINTAINER_MIN_PRS_REVIEWED} THEN 'maintainer'
+                    OR COALESCE(MAX(r.prs_reviewed), 0) >= {MAINTAINER_MIN_PRS_REVIEWED}
+                    OR MAX(CASE WHEN c.uid IS NOT NULL THEN 1 ELSE 0 END) = 1 THEN 'maintainer'
                ELSE 'community'
            END AS role
     FROM person_rows AS p
     LEFT JOIN reviews_of_others AS r ON r.uid = p.uid
+    LEFT JOIN closers_of_others AS c ON c.uid = p.uid
     GROUP BY p.uid
 )"""
 
@@ -279,6 +287,7 @@ def fact_issue(dataset: dlt.Dataset):
         "merged_at": TS,
         "is_draft": BOOL,
         "is_merged": BOOL,
+        "is_withdrawn": BOOL,
         "is_waiting_for_maintainer": BOOL,
         "waiting_since": TS,
         "review_count": BIGINT,
@@ -309,7 +318,11 @@ def fact_pull_request(dataset: dlt.Dataset):
                it.author_last_activity_at, it.last_maintainer_activity_at,
                it.pull_request__merged_at AS merged_at, it.closed_at, it.updated_at,
                (it.state = 'open') AS is_open, it.is_draft_now AS is_draft,
-               (it.pull_request__merged_at IS NOT NULL) AS is_merged, it.is_response_measurable,
+               (it.pull_request__merged_at IS NOT NULL) AS is_merged,
+               -- withdrawn: closed without merge by its own author before any maintainer response
+               (it.state = 'closed' AND it.pull_request__merged_at IS NULL AND it.closed_by__id = it.user__id
+                AND it.first_response_at IS NULL) AS is_withdrawn,
+               it.is_response_measurable,
                CASE WHEN it.is_response_measurable AND it.first_response_at IS NOT NULL
                     THEN DATEDIFF('second', it.created_at, it.first_response_at) / 3600.0 END
                    AS hours_to_first_response,
