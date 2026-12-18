@@ -122,6 +122,18 @@ A review of a pull request (`pull_request_reviews`), all reviews of each pull re
 | AUTHORED_BY | Person | pull_request_reviews.user__id |
 | REVIEWS | PullRequest | pull_request_reviews._pull_requests_number = issues.number |
 
+## Metrics
+
+Decided on 2026-12-18 for the semantic view.
+
+| metric | question | definition | default |
+|---|---|---|---|
+| first_time_contributor_wait | How long do first-time contributors wait for a first response? | Hours from created_at to first_response_at on the first pull request of each community person (the PR that dates them as a new contributor); only measurable PRs (created on or after 2025-07-01, not a draft now) that got a response; report the count still without a response next to it | median; average also defined |
+| waiting_community_prs | Which community pull requests are waiting for a maintainer? | Open, not a draft, community author, no maintainer comment or review after COALESCE(author_last_activity_at, created_at); hours waiting = now - waiting_since, computed at query time | list ordered by waiting_since |
+| new_contributors_this_month | How many new contributors did we get this month? | Community persons whose first pull request in the data was created in the current calendar month, month to date, UTC | month to date |
+| community_share_of_merged_prs | What share of merged pull requests comes from the community? | Merged pull requests by community authors / merged pull requests by non-bot authors (community + maintainers); can be split by the month of merged_at | all data, bots excluded from both parts |
+| open_pr_backlog_net_change_30d | Is the open pull request backlog growing? | Non-bot pull requests opened in the last 30 days minus non-bot pull requests closed in the last 30 days; above 0 = growing; drafts included because the draft status of the past is not loaded | last 30 days, non-bot |
+
 ## Semantic gaps
 
 1. **New contributors** (use case 3): history starts 2025-07-01, so new contributors per month is reliable only from

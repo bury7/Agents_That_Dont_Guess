@@ -1,4 +1,4 @@
-# github: what Snowflake knows
+# community_response: what Snowflake knows
 
 ## Scope
 - collected: 2026-12-18

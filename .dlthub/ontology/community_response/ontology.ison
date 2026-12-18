@@ -79,6 +79,14 @@ edges.STITCHED_BY
 from	to	via	inferred
 :Entity:Person	:Entity:Person	user__id	false
 
+nodes.Metric
+id	question	entity	definition	default
+first_time_contributor_wait	How long do first-time contributors wait for a first response?	:Entity:PullRequest	Hours from created_at to first_response_at on the first pull request of each community person (the PR that dates them as a new contributor); only measurable PRs (created on or after 2025-07-01, not a draft now) that got a response; report the count still without a response next to it	median; average also defined
+waiting_community_prs	Which community pull requests are waiting for a maintainer?	:Entity:PullRequest	Open, not a draft, community author, no maintainer comment or review after COALESCE(author_last_activity_at, created_at); hours waiting = now - waiting_since, computed at query time	list ordered by waiting_since
+new_contributors_this_month	How many new contributors did we get this month?	:Entity:Person	Community persons whose first pull request in the data was created in the current calendar month, month to date, UTC	month to date
+community_share_of_merged_prs	What share of merged pull requests comes from the community?	:Entity:PullRequest	Merged pull requests by community authors / merged pull requests by non-bot authors (community + maintainers); can be split by the month of merged_at	all data, bots excluded from both parts
+open_pr_backlog_net_change_30d	Is the open pull request backlog growing?	:Entity:PullRequest	Non-bot pull requests opened in the last 30 days minus non-bot pull requests closed in the last 30 days; above 0 = growing; drafts included because the draft status of the past is not loaded	last 30 days, non-bot
+
 nodes.SemanticGap
 concept	use_case	note
 Person	how many new contributors arrive	History starts 2025-07-01: new contributors per month is reliable only from 2025-10 on; earlier months overcount. Source: earlier history (initial_value of the pipeline).
