@@ -1,0 +1,108 @@
+// community_response: Canonical Data Model (Kimball), built from ontology.ison
+// Source: github_pipeline, dataset github_raw (repository dlt-hub/dlt)
+// Surrogate keys: md5 of '<entity>:' || natural key, as varchar.
+// Sentinel rows in every dimension: '-1' UNKNOWN, '-2' NOT_APPLICABLE. No NULL foreign keys.
+
+Project community_response {
+  database_type: 'Snowflake'
+  Note: '''
+  Maintainer: author_association in (OWNER, MEMBER, COLLABORATOR) on any row, OR reviewed at least 10 distinct
+  pull requests of other authors in the data; bots (user__type = Bot) excluded. Community: every other non-bot person.
+  First response: the earliest comment or review by a maintainer who is not the author of the item.
+  Measurable first response: item created on or after 2025-07-01 and, for pull requests, not a draft now.
+  Waiting for a maintainer: open pull request, not a draft, community author, and no maintainer comment or review
+  (any state) after the author's latest comment or review on it, or after created_at when the author has none.
+  Comments by other people do not reset the wait. waiting_since is stored; hours are computed at query time.
+  '''
+}
+
+Table dim_person [note: 'table_type:dimension; surrogate_key:person_sk; scd_type:1; conformed:true'] {
+  person_sk varchar [pk, note: 'surrogate key: md5(person: || user__id)']
+  source_id bigint [note: 'natural key: user__id']
+  source_pipeline varchar [note: 'github_pipeline']
+  login varchar [note: 'user__login, latest row wins']
+  user_type varchar [note: 'User or Bot']
+  role varchar [note: 'maintainer | community | bot, by the maintainer rule; SCD 1: author_association is the role at load time, no history']
+  first_pull_request_at timestamp [note: 'earliest created_at of the person pull requests in the data; dates a new contributor; reliable per month from 2025-10 on']
+}
+
+Table dim_issue [note: 'table_type:dimension; surrogate_key:issue_sk; scd_type:1; conformed:false'] {
+  issue_sk varchar [pk, note: 'surrogate key: md5(issue: || number)']
+  source_id bigint [note: 'natural key: issues.number']
+  source_pipeline varchar
+  github_id bigint [note: 'issues.id']
+  title varchar
+  state varchar [note: 'open | closed']
+  state_reason varchar
+  type_name varchar [note: 'issues.type__name']
+  labels variant [note: 'json']
+  assignees variant [note: 'json']
+  is_locked boolean
+}
+
+Table dim_pull_request [note: 'table_type:dimension; surrogate_key:pull_request_sk; scd_type:1; conformed:false'] {
+  pull_request_sk varchar [pk, note: 'surrogate key: md5(pull_request: || number)']
+  source_id bigint [note: 'natural key: issues.number']
+  source_pipeline varchar
+  github_id bigint [note: 'issues.id']
+  title varchar
+  state varchar [note: 'open | closed']
+  is_draft boolean
+  labels variant [note: 'json']
+  assignees variant [note: 'json']
+  is_locked boolean
+}
+
+Table fact_issue [note: 'table_type:fact; grain:one row per issue; fact_type:accumulating snapshot'] {
+  issue_sk varchar [pk, ref: - dim_issue.issue_sk]
+  author_person_sk varchar [ref: > dim_person.person_sk]
+  first_responder_person_sk varchar [ref: > dim_person.person_sk, note: 'NOT_APPLICABLE when no maintainer responded yet']
+  issue_number bigint [note: 'degenerate dimension']
+  author_association varchar [note: 'role of the author at load time']
+  created_at timestamp
+  first_response_at timestamp [note: 'earliest maintainer comment, not by the author']
+  closed_at timestamp
+  updated_at timestamp
+  is_open boolean
+  is_response_measurable boolean [note: 'created_at >= 2025-07-01']
+  hours_to_first_response float [note: 'NULL unless is_response_measurable and responded; not additive, average or percentile']
+  comment_count bigint [note: 'comments loaded for this issue; additive']
+}
+
+Table fact_pull_request [note: 'table_type:fact; grain:one row per pull request; fact_type:accumulating snapshot'] {
+  pull_request_sk varchar [pk, ref: - dim_pull_request.pull_request_sk]
+  author_person_sk varchar [ref: > dim_person.person_sk]
+  first_responder_person_sk varchar [ref: > dim_person.person_sk, note: 'NOT_APPLICABLE when no maintainer responded yet']
+  pr_number bigint [note: 'degenerate dimension']
+  author_association varchar [note: 'role of the author at load time']
+  created_at timestamp
+  first_response_at timestamp [note: 'earliest maintainer comment or review, not by the author']
+  author_last_activity_at timestamp [note: 'latest comment or review by the author of the pull request; NULL when none']
+  last_maintainer_activity_at timestamp [note: 'latest comment or review by a maintainer who is not the author; NULL when none']
+  merged_at timestamp
+  closed_at timestamp
+  updated_at timestamp
+  is_open boolean
+  is_draft boolean [note: 'draft now; drafts are excluded from first-response and waiting metrics']
+  is_merged boolean [note: 'merged_at IS NOT NULL']
+  is_response_measurable boolean [note: 'created_at >= 2025-07-01 AND NOT is_draft']
+  hours_to_first_response float [note: 'NULL unless is_response_measurable and responded; not additive']
+  is_waiting_for_maintainer boolean [note: 'open, not a draft, community author, no maintainer activity after COALESCE(author_last_activity_at, created_at)']
+  waiting_since timestamp [note: 'COALESCE(author_last_activity_at, created_at) when waiting, else NULL; hours are computed at query time']
+  comment_count bigint [note: 'additive']
+  review_count bigint [note: 'additive']
+}
+
+Table fact_conversation_activity [note: 'table_type:fact; grain:one row per comment or review on an issue or pull request; fact_type:transaction'] {
+  activity_sk varchar [pk, note: 'md5(comment: || id) or md5(review: || id)']
+  activity_type varchar [note: 'comment | review']
+  source_id bigint [note: 'degenerate dimension: issue_comments.id or pull_request_reviews.id']
+  person_sk varchar [ref: > dim_person.person_sk, note: 'who wrote it']
+  issue_sk varchar [ref: > dim_issue.issue_sk, note: 'NOT_APPLICABLE on pull requests']
+  pull_request_sk varchar [ref: > dim_pull_request.pull_request_sk, note: 'NOT_APPLICABLE on issues']
+  item_number bigint [note: 'degenerate dimension: issue or pull request number']
+  author_association varchar [note: 'role of the writer at load time']
+  review_state varchar [note: 'COMMENTED | APPROVED | CHANGES_REQUESTED | DISMISSED; NULL for comments']
+  occurred_at timestamp [note: 'comment created_at or review submitted_at']
+  is_by_item_author boolean
+}

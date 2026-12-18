@@ -1,0 +1,354 @@
+Table "issue_comments" [note: 'concept: Comment | role: primary | natural_key: id | parent: issues.number via issue_number | Person via user__id'] {
+    "author_association" text
+    "user__login" text
+    "user__type" text
+    "issue_number" bigint [note: 'references issues.number']
+    "created_at" timestamp
+    "updated_at" timestamp
+    "url" text
+    "html_url" text
+    "issue_url" text
+    "id" bigint [pk, not null, note: 'natural_key']
+    "node_id" text
+    "user__id" bigint [note: 'natural_key of Person']
+    "user__node_id" text
+    "user__gravatar_id" text
+    "user__url" text
+    "user__html_url" text
+    "user__followers_url" text
+    "user__following_url" text
+    "user__gists_url" text
+    "user__starred_url" text
+    "user__subscriptions_url" text
+    "user__organizations_url" text
+    "user__repos_url" text
+    "user__events_url" text
+    "user__received_events_url" text
+    "user__user_view_type" text
+    "user__site_admin" bool
+    "_dlt_load_id" text [not null]
+    "_dlt_id" text [unique, not null]
+    "performed_via_github_app__id" bigint
+    "performed_via_github_app__client_id" text
+    "performed_via_github_app__slug" text
+    "performed_via_github_app__node_id" text
+    "performed_via_github_app__name" text
+    "performed_via_github_app__description" text
+    "performed_via_github_app__external_url" text
+    "performed_via_github_app__html_url" text
+    "performed_via_github_app__created_at" timestamp
+    "performed_via_github_app__updated_at" timestamp
+    "performed_via_github_app__permissions__checks" text
+    "performed_via_github_app__permissions__contents" text
+    "performed_via_github_app__permissions__emails" text
+    "performed_via_github_app__permissions__issues" text
+    "performed_via_github_app__permissions__metadata" text
+    "performed_via_github_app__permissions__pull_requests" text
+    "performed_via_github_app__permissions__statuses" text
+    "performed_via_github_app__owner__login" text
+    "performed_via_github_app__owner__id" bigint
+    "performed_via_github_app__owner__node_id" text
+    "performed_via_github_app__owner__gravatar_id" text
+    "performed_via_github_app__owner__url" text
+    "performed_via_github_app__owner__html_url" text
+    "performed_via_github_app__owner__followers_url" text
+    "performed_via_github_app__owner__following_url" text
+    "performed_via_github_app__owner__gists_url" text
+    "performed_via_github_app__owner__starred_url" text
+    "performed_via_github_app__owner__subscriptions_url" text
+    "performed_via_github_app__owner__organizations_url" text
+    "performed_via_github_app__owner__repos_url" text
+    "performed_via_github_app__owner__events_url" text
+    "performed_via_github_app__owner__received_events_url" text
+    "performed_via_github_app__owner__type" text
+    "performed_via_github_app__owner__user_view_type" text
+    "performed_via_github_app__owner__site_admin" bool
+    "performed_via_github_app__permissions__actions" text
+    "performed_via_github_app__permissions__administration" text
+    "performed_via_github_app__permissions__artifact_metadata" text
+    "performed_via_github_app__permissions__attestations" text
+    "performed_via_github_app__permissions__code_quality" text
+    "performed_via_github_app__permissions__copilot_requests" text
+    "performed_via_github_app__permissions__deployments" text
+    "performed_via_github_app__permissions__discussions" text
+    "performed_via_github_app__permissions__drives" text
+    "performed_via_github_app__permissions__merge_queues" text
+    "performed_via_github_app__permissions__models" text
+    "performed_via_github_app__permissions__packages" text
+    "performed_via_github_app__permissions__pages" text
+    "performed_via_github_app__permissions__repository_hooks" text
+    "performed_via_github_app__permissions__repository_projects" text
+    "performed_via_github_app__permissions__security_events" text
+    "performed_via_github_app__permissions__vulnerability_alerts" text
+    "minimized__reason" text
+    "performed_via_github_app__permissions__members" text
+    "performed_via_github_app__permissions__organization_self_hosted_runners" text
+    "performed_via_github_app__permissions__workflows" text
+}
+
+Table "issues" [note: 'concept: Issue (pull_request__url IS NULL), PullRequest (pull_request__url IS NOT NULL) | role: primary | natural_key: number | Person via user__id'] {
+    "author_association" text
+    "user__login" text
+    "user__type" text
+    "number" bigint [note: 'natural_key']
+    "state" text
+    "created_at" timestamp
+    "updated_at" timestamp
+    "closed_at" timestamp
+    "draft" bool
+    "pull_request__merged_at" timestamp
+    "labels" json
+    "assignees" json
+    "url" text
+    "repository_url" text
+    "labels_url" text
+    "comments_url" text
+    "events_url" text
+    "html_url" text
+    "id" bigint [pk, not null]
+    "node_id" text
+    "title" text
+    "locked" bool
+    "comments" bigint
+    "timeline_url" text
+    "closed_by__login" text
+    "closed_by__id" bigint
+    "closed_by__node_id" text
+    "closed_by__gravatar_id" text
+    "closed_by__url" text
+    "closed_by__html_url" text
+    "closed_by__followers_url" text
+    "closed_by__following_url" text
+    "closed_by__gists_url" text
+    "closed_by__starred_url" text
+    "closed_by__subscriptions_url" text
+    "closed_by__organizations_url" text
+    "closed_by__repos_url" text
+    "closed_by__events_url" text
+    "closed_by__received_events_url" text
+    "closed_by__type" text
+    "closed_by__user_view_type" text
+    "closed_by__site_admin" bool
+    "pull_request__url" text
+    "pull_request__html_url" text
+    "pull_request__diff_url" text
+    "pull_request__patch_url" text
+    "assignee__login" text
+    "assignee__id" bigint
+    "assignee__node_id" text
+    "assignee__gravatar_id" text
+    "assignee__url" text
+    "assignee__html_url" text
+    "assignee__followers_url" text
+    "assignee__following_url" text
+    "assignee__gists_url" text
+    "assignee__starred_url" text
+    "assignee__subscriptions_url" text
+    "assignee__organizations_url" text
+    "assignee__repos_url" text
+    "assignee__events_url" text
+    "assignee__received_events_url" text
+    "assignee__type" text
+    "assignee__user_view_type" text
+    "assignee__site_admin" bool
+    "user__id" bigint [note: 'natural_key of Person']
+    "user__node_id" text
+    "user__gravatar_id" text
+    "user__url" text
+    "user__html_url" text
+    "user__followers_url" text
+    "user__following_url" text
+    "user__gists_url" text
+    "user__starred_url" text
+    "user__subscriptions_url" text
+    "user__organizations_url" text
+    "user__repos_url" text
+    "user__events_url" text
+    "user__received_events_url" text
+    "user__user_view_type" text
+    "user__site_admin" bool
+    "_dlt_load_id" text [not null]
+    "_dlt_id" text [unique, not null]
+    "state_reason" text
+    "issue_dependencies_summary__blocked_by" bigint
+    "issue_dependencies_summary__total_blocked_by" bigint
+    "issue_dependencies_summary__blocking" bigint
+    "issue_dependencies_summary__total_blocking" bigint
+    "sub_issues_summary__total" bigint
+    "sub_issues_summary__completed" bigint
+    "sub_issues_summary__percent_completed" bigint
+    "parent_issue_url" text
+    "type__id" bigint
+    "type__node_id" text
+    "type__name" text
+    "type__description" text
+    "type__color" text
+    "type__created_at" timestamp
+    "type__updated_at" timestamp
+    "type__is_enabled" bool
+    "performed_via_github_app__id" bigint
+    "performed_via_github_app__client_id" text
+    "performed_via_github_app__slug" text
+    "performed_via_github_app__node_id" text
+    "performed_via_github_app__name" text
+    "performed_via_github_app__description" text
+    "performed_via_github_app__external_url" text
+    "performed_via_github_app__html_url" text
+    "performed_via_github_app__created_at" timestamp
+    "performed_via_github_app__updated_at" timestamp
+    "performed_via_github_app__permissions__actions" text
+    "performed_via_github_app__permissions__checks" text
+    "performed_via_github_app__permissions__contents" text
+    "performed_via_github_app__permissions__emails" text
+    "performed_via_github_app__permissions__issues" text
+    "performed_via_github_app__permissions__metadata" text
+    "performed_via_github_app__permissions__pull_requests" text
+    "performed_via_github_app__permissions__statuses" text
+    "performed_via_github_app__permissions__workflows" text
+    "performed_via_github_app__owner__login" text
+    "performed_via_github_app__owner__id" bigint
+    "performed_via_github_app__owner__node_id" text
+    "performed_via_github_app__owner__gravatar_id" text
+    "performed_via_github_app__owner__url" text
+    "performed_via_github_app__owner__html_url" text
+    "performed_via_github_app__owner__followers_url" text
+    "performed_via_github_app__owner__following_url" text
+    "performed_via_github_app__owner__gists_url" text
+    "performed_via_github_app__owner__starred_url" text
+    "performed_via_github_app__owner__subscriptions_url" text
+    "performed_via_github_app__owner__organizations_url" text
+    "performed_via_github_app__owner__repos_url" text
+    "performed_via_github_app__owner__events_url" text
+    "performed_via_github_app__owner__received_events_url" text
+    "performed_via_github_app__owner__type" text
+    "performed_via_github_app__owner__user_view_type" text
+    "performed_via_github_app__owner__site_admin" bool
+    "status__id" bigint
+    "status__name" text
+    "status__category" text
+}
+
+Table "pull_request_reviews" [note: 'concept: Review | role: primary | natural_key: id | parent: issues.number via _pull_requests_number | Person via user__id'] {
+    "author_association" text
+    "user__login" text
+    "user__type" text
+    "submitted_at" timestamp
+    "state" text
+    "_pull_requests_number" bigint [note: 'references issues.number']
+    "id" bigint [pk, not null, note: 'natural_key']
+    "node_id" text
+    "html_url" text
+    "pull_request_url" text
+    "is_copilot_code_review" bool
+    "commit_id" text
+    "_links__pull_request__href" text
+    "_links__html__href" text
+    "user__id" bigint [note: 'natural_key of Person']
+    "user__node_id" text
+    "user__gravatar_id" text
+    "user__url" text
+    "user__html_url" text
+    "user__followers_url" text
+    "user__following_url" text
+    "user__gists_url" text
+    "user__starred_url" text
+    "user__subscriptions_url" text
+    "user__organizations_url" text
+    "user__repos_url" text
+    "user__events_url" text
+    "user__received_events_url" text
+    "user__user_view_type" text
+    "user__site_admin" bool
+    "_dlt_load_id" text [not null]
+    "_dlt_id" text [unique, not null]
+}
+
+Table "issue_comments__performed_via_github_app__events" [note: 'excluded: GitHub App events, excluded by the user'] {
+    "value" text
+    "_dlt_root_id" text [not null]
+    "_dlt_parent_id" text [not null]
+    "_dlt_list_idx" bigint [not null]
+    "_dlt_id" text [unique, not null]
+}
+
+Table "issues__performed_via_github_app__events" [note: 'excluded: GitHub App events, excluded by the user'] {
+    "value" text
+    "_dlt_root_id" text [not null]
+    "_dlt_parent_id" text [not null]
+    "_dlt_list_idx" bigint [not null]
+    "_dlt_id" text [unique, not null]
+}
+
+Table "_dlt_version" [note: 'excluded: dlt internal table'] {
+    "version" bigint [not null, note: 'Numeric version of the schema, incremented on each schema change']
+    "engine_version" bigint [not null, note: 'Version of the dlt schema engine that created this schema']
+    "inserted_at" timestamp [not null, note: 'Timestamp when this schema version was stored']
+    "schema_name" text [not null, note: 'Name of the schema']
+    "version_hash" text [not null, note: 'Unique hash of the schema content, used to detect changes']
+    "schema" text [not null, note: 'JSON representation of the complete schema definition']
+    Note {
+        'Created by DLT. Tracks schema updates'
+    }
+}
+
+Table "_dlt_loads" [note: 'excluded: dlt internal table'] {
+    "load_id" text [not null, note: 'Unique identifier of the load operation']
+    "schema_name" text [note: 'Name of the schema associated with this load']
+    "status" bigint [not null, note: 'Status of the load operation (0 = success)']
+    "inserted_at" timestamp [not null, note: 'Timestamp when the load was completed']
+    "schema_version_hash" text [note: 'Hash of the schema version used during this load']
+    Note {
+        'Created by DLT. Tracks completed loads'
+    }
+}
+
+Table "_dlt_pipeline_state" [note: 'excluded: dlt internal table'] {
+    "version" bigint [not null, note: 'Numeric version of the pipeline state']
+    "engine_version" bigint [not null, note: 'Version of the dlt state engine']
+    "pipeline_name" text [not null, note: 'Name of the pipeline this state belongs to']
+    "state" text [not null, note: 'Compressed JSON representation of the pipeline state']
+    "created_at" timestamp [not null, note: 'Timestamp when this state was created']
+    "version_hash" text [note: 'Hash of the state content, used to detect changes']
+    "_dlt_load_id" text [not null, note: 'Load identifier linking this row to its load operation']
+    "_dlt_id" text [unique, not null]
+}
+
+Ref {
+    "issue_comments"."_dlt_load_id" > "_dlt_loads"."load_id"
+}
+
+Ref {
+    "issues"."_dlt_load_id" > "_dlt_loads"."load_id"
+}
+
+Ref {
+    "pull_request_reviews"."_dlt_load_id" > "_dlt_loads"."load_id"
+}
+
+Ref {
+    "_dlt_pipeline_state"."_dlt_load_id" > "_dlt_loads"."load_id"
+}
+
+Ref {
+    "issue_comments__performed_via_github_app__events"."_dlt_parent_id" > "issue_comments"."_dlt_id"
+}
+
+Ref {
+    "issue_comments__performed_via_github_app__events"."_dlt_root_id" > "issue_comments"."_dlt_id"
+}
+
+Ref {
+    "issues__performed_via_github_app__events"."_dlt_parent_id" > "issues"."_dlt_id"
+}
+
+Ref {
+    "issues__performed_via_github_app__events"."_dlt_root_id" > "issues"."_dlt_id"
+}
+
+Ref {
+    "_dlt_version"."version_hash" < "_dlt_loads"."schema_version_hash"
+}
+
+Ref {
+    "_dlt_version"."schema_name" <> "_dlt_loads"."schema_name"
+}

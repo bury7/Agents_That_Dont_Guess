@@ -1,0 +1,106 @@
+{
+  "_version": "1.0",
+  "_name": "community_response",
+  "Person": {
+    "description": "A GitHub account that opens, comments on or reviews issues and pull requests of dlt-hub/dlt: a maintainer, a community contributor or a bot",
+    "use_cases": [
+      "how long community contributors wait for a first response from the maintainers",
+      "which community pull requests are waiting for a maintainer now",
+      "how many new contributors arrive",
+      "what share of merged work comes from the community"
+    ],
+    "references": ["user", "author", "contributor", "maintainer", "commenter", "reviewer", "bot"],
+    "tables": [
+      {"table": "issues", "source_pipeline": "github_pipeline", "role": "secondary", "columns": ["user__id", "user__login", "user__type", "author_association"]},
+      {"table": "issue_comments", "source_pipeline": "github_pipeline", "role": "secondary", "columns": ["user__id", "user__login", "user__type", "author_association"]},
+      {"table": "pull_request_reviews", "source_pipeline": "github_pipeline", "role": "secondary", "columns": ["user__id", "user__login", "user__type", "author_association"]}
+    ],
+    "natural_key": "user__id",
+    "assumptions": [
+      "No users table: a Person is derived from the user__* columns of the three tables",
+      "user__id is the key, user__login can be renamed on GitHub",
+      "Bot = user__type 'Bot'",
+      "Maintainer = a Person with author_association in (OWNER, MEMBER, COLLABORATOR) on any row, OR who reviewed at least 10 distinct pull requests of other authors in the data; bots excluded",
+      "Community = every other Person that is not a bot",
+      "The review rule exists because dlt-hub members with private org membership show as CONTRIBUTOR: /orgs/dlt-hub/public_members lists 1 member (Travior); on 2026-12-18 the rule gives 15 maintainers (5 by both, 7 by reviews only, 3 by association only)",
+      "The pipeline merges and never deletes rows, so reviews do not fall out of the data: the maintainer set can only grow as data grows",
+      "author_association is the role at load time, not at the time of the event: a newcomer whose pull request was merged since shows as CONTRIBUTOR on old rows too",
+      "FIRST_TIME_CONTRIBUTOR does not appear in this data",
+      "New contributor = a community Person, dated by their first pull request in the data"
+    ],
+    "semantic_gaps": [
+      "History starts 2025-07-01: a first pull request in the data is not always the person's first pull request ever, so new contributors per month is reliable only from 2025-10 on; earlier months overcount"
+    ]
+  },
+  "Issue": {
+    "description": "An issue of dlt-hub/dlt: a row of issues without a pull_request object",
+    "use_cases": [
+      "how long community contributors wait for a first response from the maintainers"
+    ],
+    "references": ["issue", "ticket", "bug report", "feature request"],
+    "tables": [
+      {"table": "issues", "source_pipeline": "github_pipeline", "role": "primary", "filter": "pull_request__url IS NULL"}
+    ],
+    "natural_key": "number",
+    "assumptions": [
+      "issues returns issues and pull requests; pull_request__url IS NULL marks an issue",
+      "number is unique per repository and shared by issues and pull requests"
+    ]
+  },
+  "PullRequest": {
+    "description": "A pull request of dlt-hub/dlt: a row of issues with a pull_request object",
+    "use_cases": [
+      "how long community contributors wait for a first response from the maintainers",
+      "which community pull requests are waiting for a maintainer now",
+      "what share of merged work comes from the community"
+    ],
+    "references": ["pull request", "PR", "contribution", "merged work"],
+    "tables": [
+      {"table": "issues", "source_pipeline": "github_pipeline", "role": "primary", "filter": "pull_request__url IS NOT NULL"}
+    ],
+    "natural_key": "number",
+    "assumptions": [
+      "Merged = pull_request__merged_at IS NOT NULL; open = state 'open'; draft from draft",
+      "Merged work is counted in merged pull requests"
+    ]
+  },
+  "Comment": {
+    "description": "A comment on the conversation of an issue or a pull request",
+    "use_cases": [
+      "how long community contributors wait for a first response from the maintainers",
+      "which community pull requests are waiting for a maintainer now"
+    ],
+    "references": ["comment", "issue comment", "reply", "response"],
+    "tables": [
+      {"table": "issue_comments", "source_pipeline": "github_pipeline", "role": "primary"}
+    ],
+    "natural_key": "id",
+    "assumptions": [
+      "issue_number joins a comment to issues.number, for issues and pull requests alike",
+      "Line comments on pull request diffs are not loaded"
+    ]
+  },
+  "Review": {
+    "description": "A review of a pull request: approved, changes requested, commented or dismissed",
+    "use_cases": [
+      "how long community contributors wait for a first response from the maintainers",
+      "which community pull requests are waiting for a maintainer now"
+    ],
+    "references": ["review", "pull request review", "approval"],
+    "tables": [
+      {"table": "pull_request_reviews", "source_pipeline": "github_pipeline", "role": "primary"}
+    ],
+    "natural_key": "id",
+    "assumptions": [
+      "_pull_requests_number joins a review to issues.number",
+      "A first response is the earliest maintainer comment or review on an issue or a pull request, not by its author"
+    ]
+  },
+  "_excluded": [
+    {"table": "issues__performed_via_github_app__events", "reason": "excluded by the user: events of the GitHub App that acted, not a business entity"},
+    {"table": "issue_comments__performed_via_github_app__events", "reason": "excluded by the user: events of the GitHub App that acted, not a business entity"},
+    {"table": "_dlt_loads", "reason": "dlt internal table"},
+    {"table": "_dlt_version", "reason": "dlt internal table"},
+    {"table": "_dlt_pipeline_state", "reason": "dlt internal table"}
+  ]
+}

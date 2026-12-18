@@ -160,3 +160,48 @@ toolkits:
         sha3_256: c6bb6e5352fa0c3894eef9f61a5705712f65d28f52b896c99354b8544ca05ae0
       .claude/rules/rest-api-pipeline-workflow.md:
         sha3_256: 4c66d31342eb726e1165ac0bf1360dd173e103daaf2d8a4d2cfc47a2b737c8d1
+  transformations:
+    version: 0.4.0
+    description: 'Turn raw dlt pipeline data into a Canonical Data Model: annotate
+      sources, build an ontology, design a Kimball-style model, write @dlt.hub.transformation
+      functions or dbt models, make them incremental and run them in jobs.'
+    tags:
+    - dlthub
+    - transformation
+    - cdm
+    - kimball
+    - ibis
+    - dimensional-modeling
+    - dbt
+    dependencies:
+    - init
+    workflow_entry_skill: annotate-sources
+    installed_at: '2026-12-18T19:24:01.346760+00:00'
+    agent: claude
+    files:
+      .claude/skills/annotate-sources/SKILL.md:
+        sha3_256: 01bb7df1970aec9a1a22925336390ffb579fbc8e1e466b3e60916d649f89b7c7
+      .claude/skills/connect-dbt-project/SKILL.md:
+        sha3_256: 5e63a54010a42942a3312ac05b8f318f2a243543f0965eb99cb2d395c3a94bed
+      .claude/skills/create-dbt-models/SKILL.md:
+        sha3_256: 56cdfe0c6c700479fd20e55ac2e6da08dafafde019fbb0c5204615a7dd01cc05
+      .claude/skills/create-incremental-transformation/SKILL.md:
+        sha3_256: 5ed18a124309ff3f68b4aae8cbbca9a81c734f8a0af510f2ec14f149c0571e79
+      .claude/skills/create-ontology/SKILL.md:
+        sha3_256: 5f0210286d4eb6ac083553c0dccf0c153913a7a91a6d95a736bf043dd90b9e6f
+      .claude/skills/create-transformation/SKILL.md:
+        sha3_256: 10c18d06daac7993407e11ad0fb29a7be2744fa93562060d8f057060dbdccbcc
+      .claude/skills/debug-dbt-run/SKILL.md:
+        sha3_256: 5f595eacbde7216658eabb51d5c90ddd8a6027a79896f077001c178747b119f6
+      .claude/skills/debug-transformation/SKILL.md:
+        sha3_256: 39323b4253dc132d826d1030ddfa30cb4187342a3af98a06bd80c8aa1c264a99
+      .claude/skills/debug-transformation/check_dialect.py:
+        sha3_256: 4fcb50211a96d72969d2e131a5756b42ae90991c0eb48dc049d720222a1056e7
+      .claude/skills/generate-cdm/SKILL.md:
+        sha3_256: 4e206b806215da73378638caf369bba86d1a0da10ad59d82a1239ee232d41ab2
+      .claude/skills/run-transformations-in-jobs/SKILL.md:
+        sha3_256: abf2239829d57e074d8c59069b1f064e94c40eb8a49976bd27d02d56aed24c0f
+      .claude/skills/run-transformations-in-jobs/dbt-jobs.md:
+        sha3_256: d0217e94ecb7c58aa35930a92cb256ab09e509b5ec8116d35283b8758fe3b75a
+      .claude/rules/transformations-workflow.md:
+        sha3_256: d679b9726cd012e1219ca37d686bb536609c901e5c281bb5256651f0643915a6
