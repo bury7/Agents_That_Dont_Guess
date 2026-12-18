@@ -205,3 +205,32 @@ toolkits:
         sha3_256: d0217e94ecb7c58aa35930a92cb256ab09e509b5ec8116d35283b8758fe3b75a
       .claude/rules/transformations-workflow.md:
         sha3_256: d679b9726cd012e1219ca37d686bb536609c901e5c281bb5256651f0643915a6
+  data-exploration:
+    version: 0.2.0
+    description: 'Get quick insights from a dlt pipeline: profile its tables, plan
+      charts and assemble a marimo dashboard.'
+    tags:
+    - dlthub
+    - marimo
+    - ibis
+    - data-exploration
+    - dashboards
+    - altair
+    dependencies:
+    - init
+    workflow_entry_skill: explore-data
+    installed_at: '2026-12-18T20:10:12.507654+00:00'
+    agent: claude
+    files:
+      .claude/skills/build-notebook/SKILL.md:
+        sha3_256: 7e8d1ca45558539ab01bdb6ab501ac71d3f376a4cb7c8c013678737ec5149cad
+      .claude/skills/build-notebook/references/notebook-patterns.md:
+        sha3_256: 736d37b5a56249ed9c710b31ee28252c6a4c22a9a42290ff9273b0727d6e78f6
+      .claude/skills/explore-data/SKILL.md:
+        sha3_256: ce1ef752614fc44d5433a48e58ce1a58f7cabc924787a3028a07bf100e65599b
+      .claude/skills/explore-data/references/analysis-plan-format.md:
+        sha3_256: 336ed16bdec54be35a6f6fd7a762c3683e7a3d172b4568078ca4d345232c66a6
+      .claude/skills/explore-data/references/dlt-relation-api.md:
+        sha3_256: 84e13b098c71de323fd498764a3616509aa9b3dc9ad751984827a854194a42d6
+      .claude/rules/data-exploration-workflow.md:
+        sha3_256: e1c0699c580028f88d2b327bff3d8a8207b2b6145bf41ca05801d53b2a271a88
