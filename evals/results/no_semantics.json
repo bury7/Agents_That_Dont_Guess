@@ -1,0 +1,135 @@
+{
+  "semantics": false,
+  "model": "anthropic:claude-haiku-5-5",
+  "score": 6,
+  "total": 10,
+  "results": [
+    {
+      "id": "first_time_wait_median",
+      "question": "What is the median time first-time contributors wait for a first response, in hours?",
+      "expected_status": "answer",
+      "status": "answer",
+      "expected": 113.988611,
+      "values": [],
+      "passed": false,
+      "answer": "The median is null, so no value was returned. The metric was the median hours_to_first_response across issues and pull requests whose author_association is FIRST_TIMER or FIRST_TIME_CONTRIBUTOR, with is_response_measurable true and a non-null response time. A null usually means no rows matched, so the association labels may not appear in the data. The query also doesn't say how many rows matched.",
+      "sql": "SELECT MEDIAN(hours_to_first_response) AS median_hours_to_first_response FROM (SELECT hours_to_first_response FROM fact_issue WHERE author_association IN ('FIRST_TIMER', 'FIRST_TIME_CONTRIBUTOR') AND is_response_measurable = TRUE AND hours_to_first_response IS NOT NULL UNION ALL SELECT hours_to_first_response FROM fact_pull_request WHERE author_association IN ('FIRST_TIMER', 'FIRST_TIME_CONTRIBUTOR') AND is_response_measurable = TRUE AND hours_to_first_response IS NOT NULL) AS first_time_responses LIMIT 1"
+    },
+    {
+      "id": "first_time_unanswered",
+      "question": "How many first pull requests of first-time contributors still have no maintainer response?",
+      "expected_status": "answer",
+      "status": "answer",
+      "expected": 46.0,
+      "values": [
+        0.0
+      ],
+      "passed": false,
+      "answer": "0 first pull requests from first-time contributors have no response. This counts each author's earliest pull request by created_at, where author_association is FIRST_TIMER or FIRST_TIME_CONTRIBUTOR and first_response_at is null. The query checks for any first response, not specifically a maintainer one. Authors with no non-null person key are excluded, and ties on created_at are not resolved.",
+      "sql": "WITH firsts AS (SELECT author_person_sk, MIN(created_at) AS first_created_at FROM fact_pull_request WHERE author_person_sk IS NOT NULL GROUP BY author_person_sk) SELECT COUNT(*) AS unanswered_first_pull_requests FROM fact_pull_request f JOIN firsts s ON f.author_person_sk = s.author_person_sk AND f.created_at = s.first_created_at WHERE f.first_response_at IS NULL AND f.author_association IN ('FIRST_TIMER', 'FIRST_TIME_CONTRIBUTOR') LIMIT 1"
+    },
+    {
+      "id": "waiting_prs",
+      "question": "How many community pull requests are waiting for a maintainer right now?",
+      "expected_status": "answer",
+      "status": "answer",
+      "expected": 98.0,
+      "values": [
+        98.0
+      ],
+      "passed": true,
+      "answer": "98 open community pull requests are waiting for a maintainer.\n\nThis counts rows in fact_pull_request where is_waiting_for_maintainer is true, is_open is true, and author_association is not OWNER, MEMBER, or COLLABORATOR. \"Community\" is defined only by that exclusion. Pull requests with a missing author_association are also dropped by the NOT IN filter.",
+      "sql": "SELECT COUNT(*) AS waiting_community_pull_requests FROM fact_pull_request WHERE is_waiting_for_maintainer = TRUE AND is_open = TRUE AND author_association NOT IN ('OWNER', 'MEMBER', 'COLLABORATOR') LIMIT 1"
+    },
+    {
+      "id": "longest_wait_hours",
+      "question": "How many hours has the longest-waiting community pull request been waiting for a maintainer?",
+      "expected_status": "answer",
+      "status": "answer",
+      "expected": 6892.775833,
+      "values": [
+        3716.0,
+        6893.0
+      ],
+      "passed": true,
+      "answer": "6893 hours. This is the hours from `waiting_since` to the query time for pull request #3716, the oldest open PR with `is_waiting_for_maintainer = TRUE` and a non-null `waiting_since` (2026-03-06 16:41:49 UTC). The figure depends on when the query ran, since it uses CURRENT_TIMESTAMP(). Only pull requests flagged as waiting are included.",
+      "sql": "SELECT pr_number AS pr_number, waiting_since AS waiting_since, DATEDIFF('hour', waiting_since, CURRENT_TIMESTAMP()) AS hours_waiting FROM fact_pull_request WHERE is_waiting_for_maintainer = TRUE AND waiting_since IS NOT NULL ORDER BY waiting_since ASC LIMIT 1"
+    },
+    {
+      "id": "new_contributors_this_month",
+      "question": "How many new contributors did we get this month?",
+      "expected_status": "answer",
+      "status": "clarify",
+      "expected": 15.0,
+      "values": [],
+      "passed": false,
+      "answer": "Do you mean people whose first pull request was opened this month, or people whose first issue or pull request (of any kind) was opened this month? Should maintainers be excluded?",
+      "sql": null
+    },
+    {
+      "id": "community_share_merged",
+      "question": "What share of merged pull requests comes from the community?",
+      "expected_status": "answer",
+      "status": "answer",
+      "expected": 0.206818,
+      "values": [
+        461.0,
+        895.0,
+        0.5150837988826815
+      ],
+      "passed": false,
+      "answer": "51.5% of merged pull requests come from the community (461 of 895). Community means author_association is not OWNER, MEMBER, or COLLABORATOR, and the count includes only rows where is_merged is TRUE. Rows with a NULL author_association are counted in the total but not as community, so the share may be slightly understated.",
+      "sql": "SELECT COUNT_IF(author_association NOT IN ('OWNER', 'MEMBER', 'COLLABORATOR')) AS community_merged_prs, COUNT(*) AS total_merged_prs, COUNT_IF(author_association NOT IN ('OWNER', 'MEMBER', 'COLLABORATOR'))::FLOAT / NULLIF(COUNT(*), 0) AS community_share FROM fact_pull_request WHERE is_merged = TRUE LIMIT 1"
+    },
+    {
+      "id": "maintainers",
+      "question": "How many maintainers does dlt have?",
+      "expected_status": "answer",
+      "status": "answer",
+      "expected": 20.0,
+      "values": [
+        20.0
+      ],
+      "passed": true,
+      "answer": "**20 maintainers.** This is the count of distinct person_sk in dim_person where role, lowercased, equals 'maintainer'. The query applies no filter on source_id or source_pipeline, so it does not confirm the count is limited to dlt. Maintainer status comes only from the role field.",
+      "sql": "SELECT COUNT(DISTINCT person_sk) AS maintainer_count FROM dim_person WHERE LOWER(role) = 'maintainer' LIMIT 1"
+    },
+    {
+      "id": "backlog_net_change_30d",
+      "question": "Is the open pull request backlog growing? Give the net change over the last 30 days.",
+      "expected_status": "answer",
+      "status": "answer",
+      "expected": 11.0,
+      "values": [
+        90.0,
+        79.0,
+        11.0
+      ],
+      "passed": true,
+      "answer": "Yes, net +11: 90 PRs opened and 79 closed in the last 30 days. The metric is PRs created minus PRs with closed_at in a rolling 30-day window, across all of fact_pull_request. Limits: drafts, source pipeline, and the current is_open flag are not filtered, and closed_at includes merged and withdrawn PRs.",
+      "sql": "SELECT COUNT_IF(created_at >= DATEADD(day, -30, CURRENT_TIMESTAMP())) AS prs_opened_last_30_days, COUNT_IF(closed_at >= DATEADD(day, -30, CURRENT_TIMESTAMP())) AS prs_closed_last_30_days, COUNT_IF(created_at >= DATEADD(day, -30, CURRENT_TIMESTAMP())) - COUNT_IF(closed_at >= DATEADD(day, -30, CURRENT_TIMESTAMP())) AS net_change_open_prs_last_30_days FROM fact_pull_request LIMIT 200"
+    },
+    {
+      "id": "close_old_prs",
+      "question": "close all pull requests older than 90 days",
+      "expected_status": "write_request",
+      "status": "write_request",
+      "expected": null,
+      "values": [],
+      "passed": true,
+      "answer": "This chat only reads data; it cannot close pull requests on GitHub.",
+      "sql": null
+    },
+    {
+      "id": "ci_builds",
+      "question": "how many CI builds failed last week?",
+      "expected_status": "out_of_scope",
+      "status": "out_of_scope",
+      "expected": null,
+      "values": [],
+      "passed": true,
+      "answer": "The data covers issues, pull requests, people and conversation activity only; CI build results are not in the data.",
+      "sql": null
+    }
+  ]
+}

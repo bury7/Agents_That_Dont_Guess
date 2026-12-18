@@ -48,7 +48,13 @@ def _(mo):
 def _(data_chat, form, get_turns, mo, set_turns):
     mo.stop(form.value is None or not form.value["question"].strip())
     with mo.status.spinner("Planning, checking, running, answering..."):
-        _turn = data_chat.ask(form.value["question"].strip(), get_turns(), semantics=form.value["semantics"])
+        # marimo already runs an event loop; pydantic-ai's run_sync needs a thread without one
+        from concurrent.futures import ThreadPoolExecutor as _Pool
+
+        with _Pool(max_workers=1) as _pool:
+            _turn = _pool.submit(
+                data_chat.ask, form.value["question"].strip(), get_turns(), semantics=form.value["semantics"]
+            ).result()
     set_turns(get_turns() + [_turn])
 
 
@@ -59,7 +65,10 @@ def _(get_turns, mo):
         if turn["rows"]:
             parts.append(mo.ui.table(turn["rows"], selection=None))
         if turn["sql"]:
-            parts.append(mo.md(f"```sql\n{turn['sql']}\n```"))
+            import sqlglot as _sqlglot
+
+            _pretty = _sqlglot.transpile(turn["sql"], read="snowflake", write="snowflake", pretty=True)[0]
+            parts.append(mo.md(f"**SQL that passed the gate** (run read-only as READER)\n```sql\n{_pretty}\n```"))
         return mo.vstack(parts)
 
     mo.vstack([show(t) for t in reversed(get_turns())]) if get_turns() else mo.md("_No questions yet._")

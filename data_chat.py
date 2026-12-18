@@ -21,7 +21,7 @@ from typing import Callable, Literal
 
 import dlt
 from pydantic import BaseModel, Field, model_validator
-from pydantic_ai import Agent, ModelRetry
+from pydantic_ai import Agent, ModelRetry, RunContext
 from pydantic_ai.models import Model
 
 import gate
@@ -146,15 +146,28 @@ def plan_agent(semantics: bool) -> Agent:
     return Agent(output_type=Plan, instructions=f"{PLAN_RULES}\n\n{context(semantics)}", retries=2)
 
 
+ANSWER_RETRIES = 2
+
+
+def fit_answer(text: str, retry: int) -> str:
+    """Ask the model for a shorter answer; on the last retry cut it instead of failing the turn."""
+    words = text.split()
+    if len(words) <= MAX_ANSWER_WORDS:
+        return text
+    if retry < ANSWER_RETRIES:
+        raise ModelRetry(f"{len(words)} words: rewrite it in at most {MAX_ANSWER_WORDS} words")
+    cut = " ".join(words[:MAX_ANSWER_WORDS])
+    end = cut.rfind(". ")
+    return cut[: end + 1] if end > 0 else cut + " …"
+
+
 @lru_cache
 def answer_agent(semantics: bool) -> Agent:
-    agent = Agent(output_type=str, instructions=f"{ANSWER_RULES}\n\n{context(semantics)}", retries=2)
+    agent = Agent(output_type=str, instructions=f"{ANSWER_RULES}\n\n{context(semantics)}", retries=ANSWER_RETRIES)
 
     @agent.output_validator
-    def short(text: str) -> str:
-        if len(text.split()) > MAX_ANSWER_WORDS:
-            raise ModelRetry(f"{len(text.split())} words: rewrite it in at most {MAX_ANSWER_WORDS} words")
-        return text
+    def short(ctx: RunContext, text: str) -> str:
+        return fit_answer(text, ctx.retry)
 
     return agent
 

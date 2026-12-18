@@ -88,3 +88,15 @@ def test_follow_up_gets_earlier_plans(run):
     assert "How many PRs wait for a maintainer?" in stub.plan_prompts[0]
     assert GOOD_SQL in stub.plan_prompts[0] and "Follow-up question" in stub.plan_prompts[0]
     assert turn["status"] == "answer" and log[-1]["follow_up_of"] == 1
+
+
+def test_answer_over_word_limit_retries_then_is_cut():
+    from pydantic_ai import ModelRetry
+
+    from data_chat import ANSWER_RETRIES, MAX_ANSWER_WORDS, fit_answer
+
+    long = ("This is one sentence of ten words in total here. " * 9).strip()
+    with pytest.raises(ModelRetry):
+        fit_answer(long, 0)
+    cut = fit_answer(long, ANSWER_RETRIES)
+    assert len(cut.split()) <= MAX_ANSWER_WORDS and cut.endswith(".")

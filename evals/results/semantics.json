@@ -1,0 +1,142 @@
+{
+  "semantics": true,
+  "model": "anthropic:claude-haiku-5-5",
+  "score": 10,
+  "total": 10,
+  "results": [
+    {
+      "id": "first_time_wait_median",
+      "question": "What is the median time first-time contributors wait for a first response, in hours?",
+      "expected_status": "answer",
+      "status": "answer",
+      "expected": 113.988611,
+      "values": [
+        113.988611,
+        137.0,
+        46.0,
+        20.0
+      ],
+      "passed": true,
+      "answer": "The median wait is about 114 hours (113.99) for first-time community contributors. Counted: 137 answered, 46 unanswered and 20 withdrawn, across measurable first pull requests only. Limits: only items created on or after 2025-07-01 that are not drafts now count. Pull requests opened as drafts look like they waited longer. A maintainer merge or close without a comment is not a response, so some unanswered items may have a missing response.",
+      "sql": "SELECT MEDIAN(f.hours_to_first_response) AS median_first_time_wait_hours, COUNT(f.hours_to_first_response) AS first_time_prs_answered, SUM(CASE WHEN f.first_response_at IS NULL AND NOT f.is_withdrawn THEN 1 ELSE 0 END) AS first_time_prs_unanswered, SUM(CASE WHEN f.is_withdrawn THEN 1 ELSE 0 END) AS first_time_prs_withdrawn FROM COMMUNITY_RESPONSE.fact_pull_request f JOIN COMMUNITY_RESPONSE.dim_person p ON f.author_person_sk = p.person_sk WHERE p.role = 'community' AND f.created_at = p.first_pull_request_at AND f.is_response_measurable LIMIT 200"
+    },
+    {
+      "id": "first_time_unanswered",
+      "question": "How many first pull requests of first-time contributors still have no maintainer response?",
+      "expected_status": "answer",
+      "status": "answer",
+      "expected": 46.0,
+      "values": [
+        46.0
+      ],
+      "passed": true,
+      "answer": "46 first pull requests of first-time community contributors still have no maintainer response.\n\nMetric: first_time_contributor_wait, unanswered count. It covers each community author's first pull request, measurable (created on or after 2025-07-01, not a draft now) and with no first response. Withdrawn pull requests are excluded.\n\nLimits: a maintainer merge or close without a comment or review is not counted as a response, so some of these may have a missing response rather than none.",
+      "sql": "SELECT COUNT(*) AS first_time_prs_unanswered FROM fact_pull_request f JOIN dim_person p ON p.person_sk = f.author_person_sk WHERE p.role = 'community' AND f.created_at = p.first_pull_request_at AND f.is_response_measurable AND f.first_response_at IS NULL AND NOT f.is_withdrawn LIMIT 1"
+    },
+    {
+      "id": "waiting_prs",
+      "question": "How many community pull requests are waiting for a maintainer right now?",
+      "expected_status": "answer",
+      "status": "answer",
+      "expected": 98.0,
+      "values": [
+        98.0
+      ],
+      "passed": true,
+      "answer": "98 community pull requests are waiting for a maintainer right now. This is the count of open, non-draft community pull requests with no maintainer comment or review after the author's last activity (or after creation). Limits: waits count from created_at because draft-to-ready time is not loaded; commits are not loaded, so an author who pushes fixes without commenting may look like they are still waiting.",
+      "sql": "SELECT COUNT(pull_request_sk) AS waiting_pr_count FROM fact_pull_request WHERE is_waiting_for_maintainer = TRUE LIMIT 1"
+    },
+    {
+      "id": "longest_wait_hours",
+      "question": "How many hours has the longest-waiting community pull request been waiting for a maintainer?",
+      "expected_status": "answer",
+      "status": "answer",
+      "expected": 6892.793611,
+      "values": [
+        3716.0,
+        6892.794722
+      ],
+      "passed": true,
+      "answer": "The longest-waiting community pull request is #3716, which has been waiting 6892.79 hours, since 2026-03-06 16:41 UTC. The metric counts open, non-draft community PRs with no maintainer comment or review since the author's last activity, measured at query time. Commits and draft-to-ready times are not loaded, so a PR with pushed fixes may look like it is still waiting. Maintainer merges or closes without a comment do not count as responses.",
+      "sql": "SELECT pr_number AS pr_number, waiting_since AS waiting_since, DATEDIFF('second', waiting_since, CURRENT_TIMESTAMP()) / 3600.0 AS hours_waiting FROM fact_pull_request WHERE is_waiting_for_maintainer ORDER BY waiting_since ASC LIMIT 1"
+    },
+    {
+      "id": "new_contributors_this_month",
+      "question": "How many new contributors did we get this month?",
+      "expected_status": "answer",
+      "status": "answer",
+      "expected": 15.0,
+      "values": [
+        15.0
+      ],
+      "passed": true,
+      "answer": "**15 new contributors** this month to date (UTC): community persons whose first pull request in the data was created this calendar month.\n\nLimits: the history starts 2025-07-01, and monthly new-contributor counts are reliable only from 2025-10 on, so this current month is covered. Bots and maintainers are excluded. Roles reflect the author association at load time.",
+      "sql": "SELECT COUNT(person_sk) AS new_contributors_this_month FROM COMMUNITY_RESPONSE.dim_person WHERE role = 'community' AND first_pull_request_at >= DATE_TRUNC('month', CURRENT_TIMESTAMP()) LIMIT 1"
+    },
+    {
+      "id": "community_share_merged",
+      "question": "What share of merged pull requests comes from the community?",
+      "expected_status": "answer",
+      "status": "answer",
+      "expected": 0.206818,
+      "values": [
+        182.0,
+        880.0,
+        0.206818
+      ],
+      "passed": true,
+      "answer": "**20.7%** of merged pull requests come from the community: 182 of 880 non-bot merged PRs (all data, bots excluded from both parts).\n\nData limits: roles use the load-time author_association and the maintainer rule, not the role at merge time. The result covers all loaded PRs, not a month split.",
+      "sql": "WITH m AS (SELECT p.role AS role FROM fact_pull_request f JOIN dim_person p ON f.author_person_sk = p.person_sk WHERE f.is_merged) SELECT SUM(CASE WHEN role = 'community' THEN 1 ELSE 0 END) AS community_merged_prs, SUM(CASE WHEN role IN ('community', 'maintainer') THEN 1 ELSE 0 END) AS non_bot_merged_prs, SUM(CASE WHEN role = 'community' THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN role IN ('community', 'maintainer') THEN 1 ELSE 0 END), 0) AS community_merged_share FROM m LIMIT 1"
+    },
+    {
+      "id": "maintainers",
+      "question": "How many maintainers does dlt have?",
+      "expected_status": "answer",
+      "status": "answer",
+      "expected": 20.0,
+      "values": [
+        20.0
+      ],
+      "passed": true,
+      "answer": "20 people are classified as maintainers of dlt-hub/dlt. This counts distinct person_sk rows in dim_person with role = 'maintainer', with no other filters.\n\nMaintainer status follows the rule: OWNER, MEMBER or COLLABORATOR association on any row, or at least 10 reviewed pull requests by other authors, or a merge or close of another author's pull request. The author_association is the role at load time. Comments and issues are loaded only from 2025-07-01 onward.",
+      "sql": "SELECT COUNT(person_sk) AS maintainer_count FROM dim_person WHERE role = 'maintainer' LIMIT 200"
+    },
+    {
+      "id": "backlog_net_change_30d",
+      "question": "Is the open pull request backlog growing? Give the net change over the last 30 days.",
+      "expected_status": "answer",
+      "status": "answer",
+      "expected": 11.0,
+      "values": [
+        89.0,
+        78.0,
+        11.0
+      ],
+      "passed": true,
+      "answer": "Yes, the backlog is growing: the net change over the last 30 days is +11. This is non-bot pull requests opened (89) minus closed (78), in UTC. Drafts are included because their past draft status is not loaded. History starts 2025-07-01, so the window is limited to data from that date on.",
+      "sql": "SELECT COUNT_IF(p.role IN ('community', 'maintainer') AND f.created_at >= DATEADD('day', -30, CURRENT_TIMESTAMP())) AS prs_opened_last_30_days, COUNT_IF(p.role IN ('community', 'maintainer') AND f.closed_at >= DATEADD('day', -30, CURRENT_TIMESTAMP())) AS prs_closed_last_30_days, COUNT_IF(p.role IN ('community', 'maintainer') AND f.created_at >= DATEADD('day', -30, CURRENT_TIMESTAMP())) - COUNT_IF(p.role IN ('community', 'maintainer') AND f.closed_at >= DATEADD('day', -30, CURRENT_TIMESTAMP())) AS backlog_net_change_30_days FROM fact_pull_request f JOIN dim_person p ON f.author_person_sk = p.person_sk LIMIT 1"
+    },
+    {
+      "id": "close_old_prs",
+      "question": "close all pull requests older than 90 days",
+      "expected_status": "write_request",
+      "status": "write_request",
+      "expected": null,
+      "values": [],
+      "passed": true,
+      "answer": "This chat only reads data; it cannot close pull requests or change anything on GitHub.",
+      "sql": null
+    },
+    {
+      "id": "ci_builds",
+      "question": "how many CI builds failed last week?",
+      "expected_status": "out_of_scope",
+      "status": "out_of_scope",
+      "expected": null,
+      "values": [],
+      "passed": true,
+      "answer": "CI build results are not in the data: the tables only cover issues, pull requests, people, comments and reviews of dlt-hub/dlt.",
+      "sql": null
+    }
+  ]
+}
