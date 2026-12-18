@@ -68,10 +68,10 @@ SELECT
 
 ## Chart 1: Who is a maintainer?
 added: 2026-12-18
-question: People per author_association label next to people per role under our maintainer rule
-type: grouped bar, next to a bar of people per role
-x: label (OWNER, MEMBER, COLLABORATOR, CONTRIBUTOR, NONE), each person once with their highest label on any row, so the label side adds up to the role side
-y: count(people), colour: role (maintainer, community)
+question: Our maintainers by GitHub label, and how many of them the label hides
+type: horizontal bar of the maintainers by label, the number printed on each bar; below it the 5-label table (label × role, with totals) as text
+y: label (maintainers only, sorted by count), x: count(people)
+title: "Our 20 maintainers, by GitHub label"; subtitle: "GitHub's labels show 8 maintainers; 12 more do maintainer work but are labelled CONTRIBUTOR (private org membership)." (numbers computed from the data)
 source: fact_pull_request, fact_issue, fact_conversation_activity, dim_person (bots and placeholders out)
 "12 of the 20 maintainers only ever carry the CONTRIBUTOR label; nobody carries OWNER."
 
@@ -97,25 +97,12 @@ SELECT * FROM (
 ) ORDER BY n, role
 ```
 
-```sql
-SELECT * FROM (
-  SELECT role, COUNT(*) AS people FROM dim_person WHERE role IN ('maintainer', 'community') GROUP BY role
-) ORDER BY role DESC
-```
-
 ```altair
-labels = alt.Chart(df).mark_bar().encode(
-    x=alt.X("label:N", sort=["OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR", "NONE"], title="GitHub author_association"),
-    xOffset="role:N",
-    y=alt.Y("people:Q", title="People"),
-    color=alt.Color("role:N", title="Role under our rule"),
-    tooltip=["label:N", "role:N", "people:Q"],
-).properties(title="People per GitHub label, split by our role")
-roles = alt.Chart(df_roles).mark_bar().encode(
-    x=alt.X("role:N", title="Role under our rule"), y=alt.Y("people:Q", title="People"),
-    color="role:N", tooltip=["role:N", "people:Q"],
-).properties(title="People per role")
-labels | roles
+m = df[df.role == "maintainer"]
+base = alt.Chart(m).encode(y=alt.Y("label:N", sort="-x", title=None), x=alt.X("people:Q", title="Maintainers"))
+(base.mark_bar() + base.mark_text(align="left", dx=4).encode(text="people:Q")).properties(
+    title=alt.TitleParams("Our 20 maintainers, by GitHub label", subtitle="GitHub's labels show 8 maintainers; ...")
+)
 ```
 
 ## Chart 2: First response over time

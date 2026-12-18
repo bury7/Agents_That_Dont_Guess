@@ -25,9 +25,9 @@ def _(mo):
         """
         # Who waits for the dlt maintainers?
 
-        Pull requests, issues, comments and reviews of dlt-hub/dlt, updated since 2025-07-01, from the
-        `community_response` data model. Maintainers, community and bots follow the rule of
-        `.dlthub/ontology/community_response`. Months are UTC. The sections run from the long history to the waiting now.
+        Pull requests, issues, comments and reviews of dlt-hub/dlt since 2025-07-01. Maintainers, community and bots
+        follow the rules we agreed in the ontology. Months are UTC. The sections run from the long history to the
+        waiting now.
         """
     )
     return
@@ -99,8 +99,9 @@ def _(mo):
         """
         ## 1. Who is a maintainer?
 
-        Each person counts once, with the highest GitHub `author_association` label on any of their rows. The label
-        alone hides most maintainers: dlt-hub members with private membership show as CONTRIBUTOR.
+        Maintainers under our rule: GitHub label OWNER, MEMBER or COLLABORATOR, or at least 10 pull requests of others
+        reviewed, or a pull request of another author merged or closed. Each person counts once, with the highest
+        `author_association` label on any of their rows.
         """
     )
     return
@@ -129,31 +130,50 @@ def _(dataset):
           GROUP BY label, role
         ) ORDER BY n, role
     """).df()
-    df_chart1_roles = dataset("""
-        SELECT * FROM (
-          SELECT role, COUNT(*) AS people FROM dim_person WHERE role IN ('maintainer', 'community') GROUP BY role
-        ) ORDER BY role DESC
-    """).df()
-    return df_chart1, df_chart1_roles
+    return (df_chart1,)
 
 
 @app.cell
-def _(alt, df_chart1, df_chart1_roles):
-    _labels = alt.Chart(df_chart1).mark_bar().encode(
-        x=alt.X("label:N", sort=["OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR", "NONE"], title="GitHub author_association"),
-        xOffset="role:N",
-        y=alt.Y("people:Q", title="People"),
-        color=alt.Color("role:N", title="Role under our rule"),
-        tooltip=["label:N", "role:N", "people:Q"],
-    ).properties(title="People per GitHub label, split by our role", width=380)
-    _roles = alt.Chart(df_chart1_roles).mark_bar().encode(
-        x=alt.X("role:N", title="Role under our rule"),
-        y=alt.Y("people:Q", title="People"),
-        color=alt.Color("role:N", title="Role under our rule"),
-        tooltip=["role:N", "people:Q"],
-    ).properties(title="People per role", width=160)
-    _chart = _labels | _roles
+def _(alt, df_chart1):
+    _m = df_chart1[df_chart1.role == "maintainer"]
+    _total = int(_m.people.sum())
+    _contributor = int(_m[_m.label == "CONTRIBUTOR"].people.sum())
+    _base = alt.Chart(_m).encode(
+        y=alt.Y("label:N", sort="-x", title=None),
+        x=alt.X("people:Q", title="Maintainers"),
+    )
+    # number inside the bar end: never clipped at the right edge of a full-width chart
+    _chart = (
+        _base.mark_bar()
+        + _base.mark_text(align="right", dx=-8, fontSize=18, fontWeight="bold", color="white").encode(text="people:Q")
+    ).properties(
+        title=alt.TitleParams(
+            f"Our {_total} maintainers, by GitHub label",
+            subtitle=f"GitHub's labels show {_total - _contributor} maintainers; {_contributor} more do maintainer work "
+            "but are labelled CONTRIBUTOR (private org membership).",
+            anchor="start",
+            fontSize=16,
+            subtitleFontSize=14,
+        ),
+        width="container",
+        height=220,
+    ).configure_axis(labelFontSize=16, titleFontSize=16)
     _chart
+    return
+
+
+@app.cell
+def _(df_chart1, mo):
+    _order = ["OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR", "NONE"]
+    _p = df_chart1.pivot_table(index="label", columns="role", values="people", aggfunc="sum", fill_value=0)
+    _p = _p.reindex(index=_order, columns=["maintainer", "community"], fill_value=0)
+    _rows = [f"| {_l} | {int(_r.maintainer)} | {int(_r.community)} |" for _l, _r in _p.iterrows()]
+    mo.md(
+        "People per GitHub label and role, each person once with their highest label:\n\n"
+        "| label | maintainer | community |\n|---|---:|---:|\n"
+        + "\n".join(_rows)
+        + f"\n| **total** | **{int(_p.maintainer.sum())}** | **{int(_p.community.sum())}** |"
+    )
     return
 
 
